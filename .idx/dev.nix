@@ -1,22 +1,28 @@
-{ pkgs, ... }: {
-  # To learn more about how to use Nix to configure your environment
-  # see: https://developers.google.com/idx/guides/customize-idx-env
-  channel = "stable-24.05"; # or "unstable"
-  # Use https://search.nixos.org/packages to find packages
-  packages = [
-    pkgs.nodejs_20
-  ];
-  # Sets environment variables in the workspace
-  env = {};
+{
+  pkgs, ...
+}: {
+  # The Nix packages to make available in your workspace.
+  packages = [ pkgs.nodejs_20 ];
+
+  # The VS Code extensions to make available in your workspace.
   idx = {
-    # Search for the extensions you want on https://open-vsx.org/ and use "publisher.id"
-    extensions = [
-      "google.gemini-cli-vscode-ide-companion"
-      "dbaeumer.vscode-eslint"
-      "esbenp.prettier-vscode"
-      "bradlc.vscode-tailwindcss"
-    ];
-    # Enable previews
+    extensions = [ "dbaeumer.vscode-eslint" ];
+
+    # Workspace lifecycle hooks
+    workspace = {
+
+      # Runs when a workspace is first created.
+      onCreate = {
+        npm-install = "npm install";
+      };
+
+      # Runs every time the workspace is (re)started.
+      onStart = {
+        dev-server = "npm run dev";
+      };
+    };
+
+    # Web-based previews
     previews = {
       enable = true;
       previews = {
@@ -25,15 +31,6 @@
           manager = "web";
         };
       };
-    };
-    # Workspace lifecycle hooks
-    workspace = {
-      # Runs when a workspace is first created
-      onCreate = {
-        npm-install = "npm install";
-      };
-      # Runs when the workspace is (re)started
-      onStart = {};
     };
   };
 }
