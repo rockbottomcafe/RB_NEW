@@ -1,3 +1,4 @@
+
 .order-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -8,6 +9,9 @@
   border: 1px solid #ccc;
   border-radius: 4px;
   padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .order-header {
@@ -40,8 +44,40 @@
   list-style-type: none;
   padding: 0;
   margin: 0;
+  margin-bottom: 12px;
 }
 
 .order-items li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 4px;
+}
+
+.order-actions button {
+  background-color: #1890ff;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.order-actions button:hover {
+  background-color: #40a9ff;
+}
+
+.remove-item-btn {
+  background-color: #f44336;
+  color: white;
+  border: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.remove-item-btn:hover {
+  background-color: #d32f2f;
 }

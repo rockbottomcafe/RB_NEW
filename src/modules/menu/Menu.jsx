@@ -1,15 +1,8 @@
+
 import React from 'react';
 import './Menu.css';
 
-const Menu = () => {
-  // Placeholder data for menu items
-  const menuItems = [
-    { id: 1, name: 'Pizza Margherita', price: 12.50, category: 'Main' },
-    { id: 2, name: 'Caesar Salad', price: 8.00, category: 'Appetizer' },
-    { id: 3, name: 'Spaghetti Carbonara', price: 15.00, category: 'Main' },
-    { id: 4, name: 'Tiramisu', price: 6.50, category: 'Dessert' },
-  ];
-
+const Menu = ({ menuItems = [], onAddItemToOrder }) => {
   return (
     <div className="menu">
       <h2>Menu</h2>
@@ -21,6 +14,9 @@ const Menu = () => {
               <span className="item-price">${item.price.toFixed(2)}</span>
             </div>
             <div className="item-category">{item.category}</div>
+            <button className="add-to-order-btn" onClick={() => onAddItemToOrder(item.name)}>
+              Add to Order
+            </button>
           </div>
         ))}
       </div>

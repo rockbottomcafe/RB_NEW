@@ -1,3 +1,4 @@
+
 /* General App Styles */
 body {
   margin: 0;
@@ -9,45 +10,31 @@ body {
   background-color: #f0f2f5;
 }
 
-.app {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-/* Header Styles */
 .app-header {
-  background-color: #ffffff;
-  padding: 0 24px;
-  border-bottom: 1px solid #f0f0f0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  background-color: #001529;
+  color: white;
+  padding: 16px 24px;
+  text-align: center;
 }
 
 .app-header h1 {
-  font-size: 20px;
-  color: #000000d9;
+  margin: 0;
+  font-size: 24px;
 }
 
-.app-header nav button {
-  margin-left: 16px;
-  padding: 8px 16px;
-  font-size: 14px;
-  cursor: pointer;
-  border: 1px solid #d9d9d9;
-  border-radius: 4px;
-  background-color: #fff;
-  color: #000000d9;
-}
-
-.app-header nav button:hover {
-  border-color: #40a9ff;
-  color: #40a9ff;
-}
-
-/* Main Content Styles */
 .app-main {
-  flex-grow: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
   padding: 24px;
+}
+
+.app-col {
+  flex: 1;
+  min-width: 300px;
+  margin: 12px;
+  padding: 24px;
+  background-color: white;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }

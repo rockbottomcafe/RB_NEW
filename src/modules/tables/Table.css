@@ -32,6 +32,28 @@
   color: white;
 }
 
+.table.selected {
+  border: 4px solid #2196F3;
+}
+
 .table-number {
   color: inherit;
+}
+
+.context-menu {
+  position: absolute;
+  background-color: white;
+  border: 1px solid #ccc;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+  padding: 8px;
+  z-index: 1000;
+}
+
+.context-menu-item {
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.context-menu-item:hover {
+  background-color: #f0f0f0;
 }
