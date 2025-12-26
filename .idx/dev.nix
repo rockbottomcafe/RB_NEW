@@ -1,35 +1,34 @@
-{
-  pkgs, ...
-}: {
-  # The Nix packages to make available in your workspace.
+
+{ pkgs, ... }: {
+  # Add Node.js to the environment
   packages = [ pkgs.nodejs_20 ];
 
-  # The VS Code extensions to make available in your workspace.
-  idx = {
-    extensions = [ "dbaeumer.vscode-eslint" ];
+  # Configure the VS Code extensions
+  idx.extensions = [ 
+    "dbaeumer.vscode-eslint"
+    "esbenp.prettier-vscode"
+   ];
 
-    # Workspace lifecycle hooks
-    workspace = {
-
-      # Runs when a workspace is first created.
-      onCreate = {
-        npm-install = "npm install";
-      };
-
-      # Runs every time the workspace is (re)started.
-      onStart = {
-        dev-server = "npm run dev";
-      };
+  # Set up the workspace lifecycle hooks
+  idx.workspace = {
+    # Run commands when the workspace is first created
+    onCreate = {
+      npm-install = "npm install";
     };
+    # Run commands every time the workspace is (re)started
+    onStart = {
+      dev-server = "npm run dev";
+    };
+  };
 
-    # Web-based previews
+  # Configure the web preview
+  idx.previews = {
+    enable = true;
     previews = {
-      enable = true;
-      previews = {
-        web = {
-          command = ["npm" "run" "dev" "--" "--port" "$PORT"];
-          manager = "web";
-        };
+      web = {
+        # The command to start the web server
+        command = ["npm" "run" "dev" "--" "--port" "$PORT"];
+        manager = "web";
       };
     };
   };
