@@ -1,1 +1,10 @@
-/* Styles for the Floor Plan component */
+
+.floor-plan {
+  padding: 20px;
+}
+
+.table-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 20px;
+}
