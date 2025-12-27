@@ -1,34 +1,38 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import './Table.css';
 
-const Table = ({ number, status, onClick, isSelected, onUpdateStatus }) => {
-  const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0 });
-
-  const handleContextMenu = (e) => {
-    e.preventDefault();
-    setContextMenu({ visible: true, x: e.pageX, y: e.pageY });
+const Table = ({ table, order, menuItems, onTableSelect }) => {
+  const getOrderTotal = () => {
+    if (!order) return 0;
+    return order.items.reduce((total, itemName) => {
+      const menuItem = menuItems.find(mi => mi.name === itemName);
+      return total + (menuItem ? menuItem.price : 0);
+    }, 0);
   };
 
-  const handleCloseContextMenu = () => {
-    setContextMenu({ ...contextMenu, visible: false });
-  };
-
-  const handleStatusChange = (newStatus) => {
-    onUpdateStatus(number, newStatus);
-    handleCloseContextMenu();
-  };
+  const status = order ? 'occupied' : 'available';
+  const orderTotal = getOrderTotal();
+  // The time elapsed feature will be implemented in a future update.
+  const timeElapsed = order ? '55 min' : null;
 
   return (
-    <div className={`table ${status} ${isSelected ? 'selected' : ''}`} onClick={() => onClick(number)} onContextMenu={handleContextMenu}>
-      <span className="table-number">{number}</span>
-      {contextMenu.visible && (
-        <div className="context-menu" style={{ top: contextMenu.y, left: contextMenu.x }}>
-          <div className="context-menu-item" onClick={() => handleStatusChange('available')}>Available</div>
-          <div className="context-menu-item" onClick={() => handleStatusChange('occupied')}>Occupied</div>
-          <div className="context-menu-item" onClick={() => handleStatusChange('reserved')}>Reserved</div>
-        </div>
-      )}
+    <div 
+      className={`table-card ${status}`}
+      onClick={() => onTableSelect(table.number)}
+    >
+      <div className="table-card-header">
+        <span className="table-number">{table.number}</span>
+      </div>
+      <div className="table-card-body">
+        <span className="table-status">{status === 'occupied' ? 'Occupied' : 'Vacant'}</span>
+        {status === 'occupied' && (
+          <>
+            <span className="table-bill">₹{orderTotal.toFixed(2)}</span>
+            <span className="table-time">{timeElapsed}</span>
+          </>
+        )}
+      </div>
     </div>
   );
 };

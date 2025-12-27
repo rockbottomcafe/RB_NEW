@@ -1,46 +1,116 @@
 
-.menu-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.menu-items-page {
+  padding: 0;
 }
 
-.menu-item {
-  padding: 16px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+.menu-items-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 20px;
 }
 
-.item-details {
+.menu-items-header h2 {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--heading-color);
+}
+
+.header-actions {
   display: flex;
-  flex-direction: column;
+  gap: 10px;
 }
 
-.item-name {
-  font-weight: bold;
+.header-actions .search-bar {
+  width: 250px;
+  padding: 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  font-size: 14px;
 }
 
-.item-price {
-  color: #888;
-}
-
-.item-category {
-  font-style: italic;
-}
-
-.add-to-order-btn {
-  background-color: #4caf50;
-  color: white;
-  border: none;
-  padding: 8px 12px;
-  border-radius: 4px;
+.action-button {
+  background-color: #f0f0f0;
+  color: #5a5a5a;
+  border: 1px solid #d9d9d9;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s ease-in-out;
+  transition: all 0.2s ease;
 }
 
-.add-to-order-btn:hover {
-  background-color: #45a049;
+.action-button:hover {
+  background-color: #e8e8e8;
+}
+
+.action-button.primary {
+  background-color: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.action-button.primary:hover {
+  background-color: #c82a33;
+}
+
+.menu-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--card-background);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.menu-items-table th,
+.menu-items-table td {
+  padding: 18px 25px;
+  text-align: left;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.menu-items-table th {
+  font-size: 14px;
+  font-weight: 500;
+  color: #8c8c8c;
+  text-transform: uppercase;
+}
+
+.menu-items-table td {
+  font-size: 16px;
+}
+
+.food-type-cell {
+  display: flex;
+  align-items: center;
+}
+
+.food-type-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.food-type-indicator.veg {
+  background-color: #52c41a;
+}
+
+.food-type-indicator.non-veg {
+  background-color: #f5222d;
+}
+
+.actions-cell button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  margin-right: 15px;
+  font-size: 18px;
+  color: #8c8c8c;
+  transition: color 0.2s ease;
+}
+
+.actions-cell button:hover {
+  color: var(--primary-color);
 }

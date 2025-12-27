@@ -1,0 +1,274 @@
+
+import React, { useState, useMemo } from 'react';
+import './App.css';
+import FloorPlan from './modules/floorplan/FloorPlan';
+import Menu from './modules/menu/Menu';
+import Orders from './modules/orders/Orders';
+import Settings from './modules/settings/Settings';
+import Sidebar from './modules/sidebar/Sidebar';
+import AddItemModal from './modules/menu/AddItemModal.jsx';
+import Dashboard from './modules/dashboard/Dashboard.jsx';
+import TableSetup from './modules/tablesetup/TableSetup.jsx';
+import AddEditTableModal from './modules/tablesetup/AddEditTableModal.jsx';
+import DineIn from './modules/menu/DineIn.jsx';
+
+function App() {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [theme, setTheme] = useState('light');
+  const [isAddItemModalOpen, setAddItemModalOpen] = useState(false);
+  const [isAddEditTableModalOpen, setAddEditTableModalOpen] = useState(false);
+  const [editingTable, setEditingTable] = useState(null);
+  const [invoiceSettings, setInvoiceSettings] = useState({
+    logo: null,
+    header: 'Cafe Rock Bottom',
+    footer: 'Thank you for your visit!',
+  });
+
+  const [tables, setTables] = useState([
+    { id: 1, number: 1, floor: 1 },
+    { id: 2, number: 2, floor: 1 },
+    { id: 3, number: 3, floor: 1 },
+    { id: 4, number: 4, floor: 1 },
+    { id: 5, number: 5, floor: 1 },
+    { id: 6, number: 6, floor: 1 },
+    { id: 7, number: 7, floor: 1 },
+    { id: 8, number: 8, floor: 1 },
+    { id: 9, number: 'C1', floor: 1 },
+    { id: 10, number: 'C2', floor: 1 },
+  ]);
+  const [menuItems, setMenuItems] = useState([
+    { id: 1, name: 'Pizza', price: 59.00, category: 'Main Course', foodType: 'Veg' },
+    { id: 2, name: 'Salad', price: 7.99, category: 'Appetizer', foodType: 'Veg' },
+    { id: 3, name: 'Coke', price: 2.99, category: 'Beverage', foodType: 'Veg' },
+  ]);
+  const [orders, setOrders] = useState([
+    { id: 1, table: 1, items: ['Pizza'], status: 'Billed', paymentMethod: 'Cash' },
+    { id: 2, table: 3, items: ['Salad', 'Coke'], status: 'Pending', paymentMethod: 'UPI' },
+  ]);
+  const [selectedTable, setSelectedTable] = useState(null);
+
+  const dashboardData = useMemo(() => {
+    const completedOrders = orders.filter(o => o.status === 'Completed');
+    const totalSales = completedOrders.reduce((acc, order) => acc + order.items.reduce((itemAcc, itemName) => {
+      const menuItem = menuItems.find(mi => mi.name === itemName);
+      return itemAcc + (menuItem ? menuItem.price : 0);
+    }, 0), 0);
+    const totalInvoice = completedOrders.length;
+    const activeTables = tables.filter(t => orders.some(o => o.table === t.number && o.status !== 'Completed')).length;
+    const liveOrders = orders.filter(o => o.status !== 'Completed').length;
+    const cashSales = completedOrders.filter(o => o.paymentMethod === 'Cash').reduce((acc, order) => acc + order.items.reduce((itemAcc, itemName) => {
+      const menuItem = menuItems.find(mi => mi.name === itemName);
+      return itemAcc + (menuItem ? menuItem.price : 0);
+    }, 0), 0);
+    const upiSales = completedOrders.filter(o => o.paymentMethod === 'UPI').reduce((acc, order) => acc + order.items.reduce((itemAcc, itemName) => {
+      const menuItem = menuItems.find(mi => mi.name === itemName);
+      return itemAcc + (menuItem ? menuItem.price : 0);
+    }, 0), 0);
+    const mostOrderedItems = orders.flatMap(o => o.items).reduce((acc, item) => {
+      acc[item] = (acc[item] || 0) + 1;
+      return acc;
+    }, {});
+    const mostOrderedItemsArray = Object.keys(mostOrderedItems).map(key => ({ name: key, count: mostOrderedItems[key] })).sort((a, b) => b.count - a.count);
+
+    return {
+      totalSales,
+      totalInvoice,
+      dineInSales: totalSales,
+      upiSales,
+      cashSales,
+      cardSales: 0,
+      activeTables,
+      totalDiscount: 0,
+      liveOrders,
+      mostOrderedItems: mostOrderedItemsArray
+    };
+  }, [orders, tables, menuItems]);
+
+  const handleOpenAddTableModal = () => {
+    setEditingTable(null);
+    setAddEditTableModalOpen(true);
+  };
+
+  const handleOpenEditTableModal = (table) => {
+    setEditingTable(table);
+    setAddEditTableModalOpen(true);
+  };
+
+  const handleCloseAddEditTableModal = () => {
+    setAddEditTableModalOpen(false);
+    setEditingTable(null);
+  };
+
+  const handleSaveTable = (savedTable) => {
+    if (savedTable.id) {
+      setTables(tables.map(t => (t.id === savedTable.id ? savedTable : t)));
+    } else {
+      setTables([...tables, { ...savedTable, id: tables.length > 0 ? Math.max(...tables.map(t => t.id)) + 1 : 1, status: 'available' }]);
+    }
+    handleCloseAddEditTableModal();
+  };
+
+  const handleDeleteTable = (tableId) => {
+    setTables(tables.filter(t => t.id !== tableId));
+  };
+
+  const handleInvoiceSettingsChange = (newSettings) => {
+    setInvoiceSettings(newSettings);
+  };
+
+  const handleOpenAddItemModal = () => setAddItemModalOpen(true);
+  const handleCloseAddItemModal = () => setAddItemModalOpen(false);
+
+  const handleAddItem = (newItem) => {
+    setMenuItems([...menuItems, { ...newItem, id: menuItems.length > 1 ? Math.max(...menuItems.map(o => o.id)) + 1 : 1 }]);
+    handleCloseAddItemModal();
+  };
+
+  const handleTableSelect = (tableNumber) => {
+    setSelectedTable(tableNumber);
+    setActiveTab('dine-in');
+  };
+
+  const handleBackToFloorPlan = () => {
+    setSelectedTable(null);
+    setActiveTab('dine-in');
+  };
+
+  const handleAddItemToOrder = (itemName) => {
+    if (!selectedTable) return;
+
+    const existingOrderIndex = orders.findIndex(o => o.table === selectedTable && o.status !== 'Completed');
+    
+    if (existingOrderIndex > -1) {
+      const updatedOrders = [...orders];
+      updatedOrders[existingOrderIndex].items.push(itemName);
+      setOrders(updatedOrders);
+    } else {
+      const newOrder = {
+        id: orders.length > 0 ? Math.max(...orders.map(o => o.id)) + 1 : 1,
+        table: selectedTable,
+        items: [itemName],
+        status: 'Pending',
+        paymentMethod: ''
+      };
+      setOrders([...orders, newOrder]);
+    }
+  };
+
+  const handleUpdateOrder = (itemName, newQuantity) => {
+    if (!selectedTable) return;
+    const existingOrderIndex = orders.findIndex(o => o.table === selectedTable && o.status !== 'Completed');
+    if (existingOrderIndex === -1) return;
+
+    const updatedOrders = [...orders];
+    const order = updatedOrders[existingOrderIndex];
+    const existingItems = order.items.filter(item => item === itemName);
+
+    if (newQuantity > existingItems.length) {
+      const itemsToAdd = Array(newQuantity - existingItems.length).fill(itemName);
+      order.items.push(...itemsToAdd);
+    } else if (newQuantity < existingItems.length) {
+      let itemsToRemove = existingItems.length - newQuantity;
+      order.items = order.items.filter(item => {
+        if (item === itemName && itemsToRemove > 0) {
+          itemsToRemove--;
+          return false;
+        }
+        return true;
+      });
+    }
+
+    setOrders(updatedOrders);
+  };
+
+  const handleClearOrder = () => {
+    if (!selectedTable) return;
+    const updatedOrders = orders.filter(o => !(o.table === selectedTable && o.status !== 'Completed'));
+    setOrders(updatedOrders);
+  };
+
+  const handleSettlePayment = () => {
+    if (!selectedTable) return;
+    const updatedOrders = orders.map(o => {
+      if (o.table === selectedTable && o.status !== 'Completed') {
+        return { ...o, status: 'Completed', paymentMethod: 'Cash' }; // Default to Cash
+      }
+      return o;
+    });
+    setOrders(updatedOrders);
+    setSelectedTable(null);
+    setActiveTab('dashboard');
+  };
+
+  const handleUpdateOrderStatus = (orderId, newStatus) => {
+    setOrders(orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+  };
+
+  const handleRemoveOrderItem = (orderId, itemToRemove) => {
+    const updatedOrders = orders.map(order => {
+      if (order.id === orderId) {
+        return { ...order, items: order.items.filter(item => item !== itemToRemove) };
+      }
+      return order;
+    });
+    setOrders(updatedOrders);
+  };
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'dashboard':
+        return <Dashboard {...dashboardData} />;
+      case 'dine-in':
+        return selectedTable ? 
+          <DineIn 
+            selectedTable={selectedTable} 
+            menuItems={menuItems}
+            orders={orders}
+            onAddItemToOrder={handleAddItemToOrder} 
+            onBackToFloorPlan={handleBackToFloorPlan} 
+            onUpdateOrder={handleUpdateOrder}
+            onClearOrder={handleClearOrder}
+            onSettlePayment={handleSettlePayment}
+          /> : 
+          <FloorPlan tables={tables} orders={orders} onTableSelect={handleTableSelect} />;
+      case 'menu-items':
+        return <Menu menuItems={menuItems} onOpenAddItemModal={handleOpenAddItemModal} />;
+      case 'table-setup':
+        return <TableSetup tables={tables} onAddTable={handleOpenAddTableModal} onEditTable={handleOpenEditTableModal} onDeleteTable={handleDeleteTable} />;
+      case 'order-history':
+        return <Orders orders={orders} onUpdateStatus={handleUpdateOrderStatus} onRemoveItem={handleRemoveOrderItem} />;
+      case 'settings':
+        return <Settings theme={theme} onThemeChange={setTheme} invoiceSettings={invoiceSettings} onInvoiceSettingsChange={handleInvoiceSettingsChange} />;
+      default:
+        return <Dashboard {...dashboardData} />;
+    }
+  };
+
+  return (
+    <div className="app" data-theme={theme}>
+      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+      <div className="app-content">
+        <header className="app-header">
+          <div>Cafe Rock Bottom</div>
+          <div className="time-display">{new Date().toLocaleTimeString()}</div>
+        </header>
+        <main className="app-main">
+          {renderContent()}
+        </main>
+      </div>
+      <AddItemModal 
+        isOpen={isAddItemModalOpen}
+        onClose={handleCloseAddItemModal}
+        onAddItem={handleAddItem}
+      />
+      <AddEditTableModal
+        isOpen={isAddEditTableModalOpen}
+        onClose={handleCloseAddEditTableModal}
+        onSave={handleSaveTable}
+        table={editingTable}
+      />
+    </div>
+  );
+}
+
+export default App;

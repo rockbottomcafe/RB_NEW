@@ -2,24 +2,46 @@
 import React from 'react';
 import './Menu.css';
 
-const Menu = ({ menuItems = [], onAddItemToOrder }) => {
+const Menu = ({ menuItems, onAddItem, onEditItem, onDeleteItem }) => {
   return (
-    <div className="menu">
-      <h2>Menu</h2>
-      <div className="menu-list">
-        {menuItems.map(item => (
-          <div key={item.id} className="menu-item">
-            <div className="item-details">
-              <span className="item-name">{item.name}</span>
-              <span className="item-price">${item.price.toFixed(2)}</span>
-            </div>
-            <div className="item-category">{item.category}</div>
-            <button className="add-to-order-btn" onClick={() => onAddItemToOrder(item.name)}>
-              Add to Order
-            </button>
-          </div>
-        ))}
+    <div className="menu-items-page">
+      <div className="menu-items-header">
+        <h2>Menu Items</h2>
+        <div className="header-actions">
+          <input type="text" placeholder="Search menu items..." className="search-bar" />
+          <button className="action-button">Bulk Upload</button>
+          <button className="action-button">Export</button>
+          <button className="action-button primary" onClick={onAddItem}>+ Add Item</button>
+        </div>
       </div>
+      <table className="menu-items-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Food Type</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {menuItems.map(item => (
+            <tr key={item.id}>
+              <td>{item.name}</td>
+              <td>{item.category}</td>
+              <td>₹{item.price.toFixed(2)}</td>
+              <td className="food-type-cell">
+                <span className={`food-type-indicator ${item.foodType.toLowerCase()}`}></span>
+                {item.foodType}
+              </td>
+              <td className="actions-cell">
+                <button onClick={() => onEditItem(item)}>✏️</button>
+                <button onClick={() => onDeleteItem(item.id)}>🗑️</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };

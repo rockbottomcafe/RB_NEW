@@ -3,7 +3,7 @@ import React from 'react';
 import './FloorPlan.css';
 import Table from '../tables/Table';
 
-const FloorPlan = ({ tables = [], onTableSelect, selectedTable, onUpdateTableStatus }) => {
+const FloorPlan = ({ tables = [], orders = [], menuItems = [], onTableSelect }) => {
   return (
     <div className="floor-plan">
       <div className="floor-plan-header">
@@ -18,17 +18,35 @@ const FloorPlan = ({ tables = [], onTableSelect, selectedTable, onUpdateTableSta
           </div>
         </div>
       </div>
-      <div className="table-container">
-        {tables.map(table => (
-          <Table
-            key={table.id}
-            number={table.number}
-            status={table.status}
-            onClick={() => onTableSelect(table.number)}
-            isSelected={table.number === selectedTable}
-            onUpdateTableStatus={onUpdateTableStatus}
-          />
-        ))}
+      <div className="table-layout">
+        <div className="table-group-left">
+          {tables.slice(0, 8).map(table => {
+            const order = orders.find(o => o.table === table.number && o.status !== 'Completed');
+            return (
+              <Table
+                key={table.id}
+                table={table}
+                order={order}
+                menuItems={menuItems}
+                onTableSelect={onTableSelect}
+              />
+            );
+          })}
+        </div>
+        <div className="table-group-right">
+          {tables.slice(8, 10).map(table => {
+            const order = orders.find(o => o.table === table.number && o.status !== 'Completed');
+            return (
+              <Table
+                key={table.id}
+                table={table}
+                order={order}
+                menuItems={menuItems}
+                onTableSelect={onTableSelect}
+              />
+            );
+          })}
+        </div>
       </div>
     </div>
   );
