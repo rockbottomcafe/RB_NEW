@@ -13,19 +13,31 @@ import AddEditTableModal from './modules/tablesetup/AddEditTableModal.jsx';
 import DineIn from './modules/menu/DineIn.jsx';
 import OrderDetailModal from './modules/orders/OrderDetailModal.jsx';
 import Reports from './modules/reports/Reports.jsx';
+import Profile from './modules/profile/Profile.jsx';
 
 function App() {
   const [activeTab, setActiveTab] = useState('reports');
-  const [theme, setTheme] = useState('light');
   const [isAddItemModalOpen, setAddItemModalOpen] = useState(false);
   const [isAddEditTableModalOpen, setAddEditTableModalOpen] = useState(false);
   const [editingTable, setEditingTable] = useState(null);
   const [viewingOrder, setViewingOrder] = useState(null);
-  const [invoiceSettings, setInvoiceSettings] = useState({
-    logo: null,
-    header: 'Cafe Rock Bottom',
-    footer: 'Thank you for your visit!',
+  
+  const [appSettings, setAppSettings] = useState(() => {
+    const savedSettings = localStorage.getItem('appSettings');
+    return savedSettings ? JSON.parse(savedSettings) : {
+      theme: 'light',
+      logo: null,
+      invoiceHeader: 'Cafe Rock Bottom',
+      invoiceFooter: 'Thank you for your visit!',
+      currencySymbol: '₹',
+      taxRate: '5',
+      notificationEmail: 'admin@caferockbottom.com',
+    };
   });
+
+  useEffect(() => {
+    localStorage.setItem('appSettings', JSON.stringify(appSettings));
+  }, [appSettings]);
 
   const [tables, setTables] = useState([
     { id: 1, number: 1, floor: 1 },
@@ -133,8 +145,8 @@ function App() {
     setMenuItems(menuItems.filter(item => item.id !== itemId));
   };
 
-  const handleInvoiceSettingsChange = (newSettings) => {
-    setInvoiceSettings(newSettings);
+  const handleAppSettingsChange = (newSettings) => {
+    setAppSettings(newSettings);
   };
 
   const handleOpenAddItemModal = () => setAddItemModalOpen(true);
@@ -280,18 +292,20 @@ function App() {
       case 'reports':
         return <Reports />;
       case 'settings':
-        return <Settings theme={theme} onThemeChange={setTheme} invoiceSettings={invoiceSettings} onInvoiceSettingsChange={handleInvoiceSettingsChange} />;
+        return <Settings appSettings={appSettings} onSettingsChange={handleAppSettingsChange} />;
+      case 'profile':
+        return <Profile />;
       default:
         return <Dashboard {...dashboardData} />;
     }
   };
 
   return (
-    <div className="app" data-theme={theme}>
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+    <div className="app" data-theme={appSettings.theme}>
+      <Sidebar logo={appSettings.logo} activeTab={activeTab} setActiveTab={setActiveTab} />
       <div className="app-content">
         <header className="app-header">
-          <div>Cafe Rock Bottom</div>
+          <div>POS System | Rock Bottom</div>
           <div className="time-display">{new Date().toLocaleTimeString()}</div>
         </header>
         <main className="app-main">

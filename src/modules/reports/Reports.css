@@ -25,51 +25,57 @@
   margin-bottom: 2rem;
 }
 
-.filter-options {
+.filter-options, .export-options, .date-range-filter {
   display: flex;
   align-items: center;
   gap: 1rem;
 }
 
-.filter-button {
-  padding: 0.5rem 1rem;
+.filter-button, .action-button {
+  height: 48px;
+  padding: 0 1.5rem;
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: 0.375rem;
   background-color: white;
   color: var(--text-color, #4a5568);
   cursor: pointer;
+  transition: background-color 0.2s;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.filter-button:hover, .action-button:hover {
+  background-color: #f7fafc;
 }
 
 .filter-button.active {
-  background-color: var(--primary-color, #4299e1);
+  background-color: var(--primary-color, #e53e3e);
   color: white;
-  border-color: var(--primary-color, #4299e1);
+  border-color: var(--primary-color, #e53e3e);
 }
 
-.date-range-filter {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.action-button.primary {
+  background-color: var(--primary-color, #e53e3e);
+  color: white;
+  border-color: var(--primary-color, #e53e3e);
 }
 
-.date-range-filter input {
-  padding: 0.5rem;
+.action-button.primary:hover {
+  background-color: #c53030;
+}
+
+.date-range-filter input, .export-options input {
+  height: 48px;
+  padding: 0 1rem;
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: 0.375rem;
-}
-
-.export-options {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.export-options input {
-  padding: 0.5rem;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: 0.375rem;
+  font-size: 1rem;
 }
 
 .reports-content {
-  /* Styles for the sales data will be added here */
+  margin-top: 2rem;
 }

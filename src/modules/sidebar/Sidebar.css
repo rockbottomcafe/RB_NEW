@@ -20,6 +20,12 @@
   border-bottom: 1px solid #e8e8e8;
 }
 
+.sidebar-logo-img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+
 .sidebar-menu {
   list-style: none;
   padding: 20px 0;
