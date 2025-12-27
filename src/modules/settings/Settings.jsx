@@ -2,8 +2,29 @@
 import React, { useState, useEffect } from 'react';
 import './Settings.css';
 import InvoicePreview from './InvoicePreview';
+import { themes } from '../../themes';
 
-const Settings = ({ appSettings, onSettingsChange }) => {
+const ThemeSelector = ({ currentTheme, onThemeChange }) => {
+  return (
+    <div className="theme-selector">
+      {Object.entries(themes).map(([key, theme]) => (
+        <div 
+          key={key} 
+          className={`theme-option ${currentTheme === key ? 'selected' : ''}`}
+          onClick={() => onThemeChange(key)}
+        >
+          <div className="theme-preview">
+            <div className="theme-preview-primary" style={{ backgroundColor: theme['--primary-color'] }}></div>
+            <div className="theme-preview-secondary" style={{ backgroundColor: theme['--background-color'] }}></div>
+          </div>
+          <p>{key.charAt(0).toUpperCase() + key.slice(1)}</p>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const Settings = ({ appSettings, onSettingsChange, onThemeChange, showToast }) => {
   const [settings, setSettings] = useState(appSettings);
   const [logoPreview, setLogoPreview] = useState(appSettings.logo);
 
@@ -17,16 +38,16 @@ const Settings = ({ appSettings, onSettingsChange }) => {
     setSettings(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleThemeChange = (e) => {
-    const { value } = e.target;
-    setSettings(prev => ({ ...prev, theme: value }));
+  const handleThemeChange = (theme) => {
+    setSettings(prev => ({ ...prev, theme }));
+    onThemeChange(theme);
   };
 
   const handleLogoUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
       if (file.size > 2 * 1024 * 1024) { // 2MB limit
-        alert('Error: Logo size cannot exceed 2MB.');
+        showToast('Error: Logo size cannot exceed 2MB.', 'error');
         return;
       }
       const reader = new FileReader();
@@ -39,34 +60,32 @@ const Settings = ({ appSettings, onSettingsChange }) => {
   };
 
   const validateSettings = () => {
-    // Validate email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(settings.notificationEmail)) {
-      alert('Error: Please enter a valid email address.');
+      showToast('Error: Please enter a valid email address.', 'error');
       return false;
     }
-
-    // Validate currency
     if (settings.currencySymbol.length > 3 || settings.currencySymbol.length === 0) {
-      alert('Error: Currency symbol should be 1-3 characters long.');
+      showToast('Error: Currency symbol should be 1-3 characters long.', 'error');
       return false;
     }
-    
-    // Validate Tax Rate
     const tax = parseFloat(settings.taxRate);
     if (isNaN(tax) || tax < 0 || tax > 100) {
-        alert('Error: Tax rate must be a number between 0 and 100.');
+        showToast('Error: Tax rate must be a number between 0 and 100.', 'error');
         return false;
     }
-
     return true;
   };
 
   const handleSave = () => {
     if (validateSettings()) {
-      onSettingsChange(settings);
-      alert('Settings saved successfully!');
+      onSettingsChange(settings, true);
     }
+  };
+
+  const handleDiscard = () => {
+    onThemeChange(appSettings.theme); // Revert to original theme
+    setSettings(appSettings); // Revert settings
   };
 
   return (
@@ -80,10 +99,7 @@ const Settings = ({ appSettings, onSettingsChange }) => {
             <h2>Appearance</h2>
             <div className="form-group">
               <label>Theme</label>
-              <div className="radio-group">
-                <label><input type="radio" value="light" checked={settings.theme === 'light'} onChange={handleThemeChange} /> Light</label>
-                <label><input type="radio" value="dark" checked={settings.theme === 'dark'} onChange={handleThemeChange} /> Dark</label>
-              </div>
+              <ThemeSelector currentTheme={settings.theme} onThemeChange={handleThemeChange} />
             </div>
             <div className="form-group">
               <label htmlFor="logo-upload">Application Logo</label>
@@ -135,6 +151,7 @@ const Settings = ({ appSettings, onSettingsChange }) => {
         </div>
       </div>
       <div className="settings-actions">
+        <button className="action-button secondary" onClick={handleDiscard}>Discard</button>
         <button className="action-button primary" onClick={handleSave}>Save Changes</button>
       </div>
     </div>

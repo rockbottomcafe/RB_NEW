@@ -1,0 +1,131 @@
+
+.order-summary {
+    background-color: #f9f9f9;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.order-summary h3 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
+}
+
+.order-items-list {
+    margin-bottom: 20px;
+}
+
+.order-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.item-info h4 {
+    margin: 0;
+    font-size: 1em;
+}
+
+.item-info p {
+    margin: 0;
+    color: #666;
+}
+
+.item-actions {
+    display: flex;
+    align-items: center;
+}
+
+.quantity-control {
+    display: flex;
+    align-items: center;
+    margin-right: 10px;
+}
+
+.quantity-control button {
+    background-color: #eee;
+    border: none;
+    padding: 5px 10px;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.quantity-control span {
+    padding: 0 10px;
+}
+
+.delete-item-button {
+    background: none;
+    border: none;
+    font-size: 1.2em;
+    cursor: pointer;
+    color: #ff4d4d;
+}
+
+.order-totals .total-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.order-totals .grand-total {
+    font-weight: bold;
+    font-size: 1.2em;
+}
+
+.discount-input {
+    width: 60px;
+    text-align: right;
+}
+
+.order-actions {
+    display: flex;
+    flex-direction: column;
+}
+
+.order-actions .button-row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.order-actions button {
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.misc-charges-button {
+    background-color: #ffc107;
+    color: white;
+}
+
+.place-order-button {
+    background-color: #ffc107;
+    color: white;
+}
+
+.print-bill-button {
+    background-color: #17a2b8;
+    color: white;
+    flex-grow: 1;
+    margin-right: 5px;
+}
+
+.settle-payment-button {
+    background-color: #17a2b8;
+    color: white;
+    flex-grow: 1;
+    margin-left: 5px;
+}
+
+.clear-order-button {
+    background-color: #dc3545;
+    color: white;
+}
+

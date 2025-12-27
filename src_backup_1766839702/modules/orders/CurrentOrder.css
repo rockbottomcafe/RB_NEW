@@ -1,0 +1,87 @@
+
+.current-order-page {
+  display: flex;
+  gap: 20px;
+  padding: 0;
+  height: calc(100vh - 140px);
+}
+
+.menu-section {
+  flex-grow: 1;
+}
+
+.order-summary-section {
+  width: 380px;
+  min-width: 380px;
+  background-color: var(--card-background);
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.page-header h2 {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--heading-color);
+}
+
+.back-button {
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.back-button:hover {
+  background-color: #c82a33;
+}
+
+.menu-controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+
+.search-menu-input {
+  flex-grow: 1;
+  padding: 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.category-filters {
+  display: flex;
+  gap: 8px;
+}
+
+.category-filter-button {
+  background-color: #f0f0f0;
+  color: #5a5a5a;
+  border: 1px solid #d9d9d9;
+  padding: 10px 15px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.category-filter-button.active {
+  background-color: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}

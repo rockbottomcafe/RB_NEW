@@ -1,0 +1,73 @@
+
+.table-setup {
+  padding: 0;
+}
+
+.table-setup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.table-setup-header h2 {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--heading-color);
+}
+
+.add-table-button {
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.add-table-button:hover {
+  background-color: #c82a33;
+}
+
+.table-management-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: var(--card-background);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.table-management-table th,
+.table-management-table td {
+  padding: 18px 25px;
+  text-align: left;
+  border-bottom: 1px solid #e8e8e8;
+}
+
+.table-management-table th {
+  font-size: 14px;
+  font-weight: 500;
+  color: #8c8c8c;
+  text-transform: uppercase;
+}
+
+.table-management-table td {
+  font-size: 16px;
+}
+
+.actions-cell button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  margin-right: 15px;
+  font-size: 18px;
+  color: #8c8c8c;
+  transition: color 0.2s ease;
+}
+
+.actions-cell button:hover {
+  color: var(--primary-color);
+}

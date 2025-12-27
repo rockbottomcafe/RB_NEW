@@ -2,25 +2,33 @@
 import React from 'react';
 import './MenuGrid.css';
 
-const MenuGrid = ({ items, onAddItem }) => {
+const MenuItemCard = ({ item, onAddItem }) => {
+  const foodTypeClass = item.foodType === 'Veg' ? 'veg' : 'non-veg';
+
+  return (
+    <div className="menu-item-card">
+      <div className="menu-item-card-header">
+        <h3>{item.name}</h3>
+        <span className={`menu-item-food-type ${foodTypeClass}`}></span>
+      </div>
+      <div className="menu-item-card-body">
+        <p>{item.category}</p>
+      </div>
+      <div className="menu-item-card-footer">
+        <span className="price">₹{item.price.toFixed(2)}</span>
+        <button className="add-button" onClick={() => onAddItem(item.name)}>
+          Add
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const MenuGrid = ({ menuItems, onAddItem }) => {
   return (
     <div className="menu-grid">
-      {items.map(item => (
-        <div key={item.id} className="menu-item-card">
-          <div>
-            <div className="item-header">
-              <h4 className="item-name">{item.name}</h4>
-              <span className={`food-type-indicator ${item.foodType && item.foodType.toLowerCase()}`}></span>
-            </div>
-            <div className="item-details">
-              <p className="item-price">₹{item.price.toFixed(2)}</p>
-              <p className="item-category">{item.category}</p>
-            </div>
-          </div>
-          <button className="add-to-order-button" onClick={() => onAddItem(item)}>
-            Add
-          </button>
-        </div>
+      {menuItems.map(item => (
+        <MenuItemCard key={item.id} item={item} onAddItem={onAddItem} />
       ))}
     </div>
   );

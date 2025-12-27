@@ -1,0 +1,81 @@
+
+.reports-page {
+  padding: 2rem;
+  background-color: var(--background-color, #f7f8fc);
+}
+
+.reports-page h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--heading-color, #1a202c);
+  margin-bottom: 2rem;
+}
+
+.reports-container {
+  background-color: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  padding: 2rem;
+}
+
+.reports-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.filter-options, .export-options, .date-range-filter {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.filter-button, .action-button {
+  height: 48px;
+  padding: 0 1.5rem;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 0.375rem;
+  background-color: white;
+  color: var(--text-color, #4a5568);
+  cursor: pointer;
+  transition: background-color 0.2s;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.filter-button:hover, .action-button:hover {
+  background-color: #f7fafc;
+}
+
+.filter-button.active {
+  background-color: var(--primary-color, #e53e3e);
+  color: white;
+  border-color: var(--primary-color, #e53e3e);
+}
+
+.action-button.primary {
+  background-color: var(--primary-color, #e53e3e);
+  color: white;
+  border-color: var(--primary-color, #e53e3e);
+}
+
+.action-button.primary:hover {
+  background-color: #c53030;
+}
+
+.date-range-filter input, .export-options input {
+  height: 48px;
+  padding: 0 1rem;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 0.375rem;
+  font-size: 1rem;
+}
+
+.reports-content {
+  margin-top: 2rem;
+}

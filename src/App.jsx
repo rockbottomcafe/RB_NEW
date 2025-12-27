@@ -10,10 +10,12 @@ import AddItemModal from './modules/menu/AddItemModal.jsx';
 import Dashboard from './modules/dashboard/Dashboard.jsx';
 import TableSetup from './modules/tablesetup/TableSetup.jsx';
 import AddEditTableModal from './modules/tablesetup/AddEditTableModal.jsx';
-import DineIn from './modules/menu/DineIn.jsx';
+import CurrentOrder from './modules/orders/CurrentOrder.jsx';
 import OrderDetailModal from './modules/orders/OrderDetailModal.jsx';
 import Reports from './modules/reports/Reports.jsx';
 import Profile from './modules/profile/Profile.jsx';
+import { themes } from './themes';
+import Toast from './components/toast/Toast.jsx';
 
 function App() {
   const [activeTab, setActiveTab] = useState('reports');
@@ -21,7 +23,12 @@ function App() {
   const [isAddEditTableModalOpen, setAddEditTableModalOpen] = useState(false);
   const [editingTable, setEditingTable] = useState(null);
   const [viewingOrder, setViewingOrder] = useState(null);
-  
+  const [toast, setToast] = useState({ show: false, message: '', type: '' });
+
+  const showToast = (message, type) => {
+    setToast({ show: true, message, type });
+  };
+
   const [appSettings, setAppSettings] = useState(() => {
     const savedSettings = localStorage.getItem('appSettings');
     return savedSettings ? JSON.parse(savedSettings) : {
@@ -35,9 +42,30 @@ function App() {
     };
   });
 
+  const [previousSettings, setPreviousSettings] = useState(appSettings);
+
   useEffect(() => {
-    localStorage.setItem('appSettings', JSON.stringify(appSettings));
-  }, [appSettings]);
+    const root = document.documentElement;
+    const theme = themes[appSettings.theme] || themes.light;
+    Object.keys(theme).forEach(key => {
+      root.style.setProperty(key, theme[key]);
+    });
+  }, [appSettings.theme]);
+
+  const handleAppSettingsChange = (newSettings, save) => {
+    if (save) {
+      setAppSettings(newSettings);
+      localStorage.setItem('appSettings', JSON.stringify(newSettings));
+      setPreviousSettings(newSettings);
+      showToast('Settings saved successfully!', 'success');
+    } else {
+      setAppSettings(previousSettings);
+    }
+  };
+
+  const handleThemeChange = (theme) => {
+    setAppSettings(prev => ({ ...prev, theme }));
+  };
 
   const [tables, setTables] = useState([
     { id: 1, number: 1, floor: 1 },
@@ -145,10 +173,6 @@ function App() {
     setMenuItems(menuItems.filter(item => item.id !== itemId));
   };
 
-  const handleAppSettingsChange = (newSettings) => {
-    setAppSettings(newSettings);
-  };
-
   const handleOpenAddItemModal = () => setAddItemModalOpen(true);
   const handleCloseAddItemModal = () => setAddItemModalOpen(false);
 
@@ -212,25 +236,14 @@ function App() {
     const existingOrderIndex = orders.findIndex(o => o.table === selectedTable && o.status !== 'Completed');
     if (existingOrderIndex === -1) return;
 
-    const updatedOrders = [...orders];
-    const order = updatedOrders[existingOrderIndex];
-    const existingItems = order.items.filter(item => item === itemName);
-
-    if (newQuantity > existingItems.length) {
-      const itemsToAdd = Array(newQuantity - existingItems.length).fill(itemName);
-      order.items.push(...itemsToAdd);
-    } else if (newQuantity < existingItems.length) {
-      let itemsToRemove = existingItems.length - newQuantity;
-      order.items = order.items.filter(item => {
-        if (item === itemName && itemsToRemove > 0) {
-          itemsToRemove--;
-          return false;
-        }
-        return true;
-      });
-    }
-
-    setOrders(updatedOrders);
+    setOrders(orders.map((order, index) => {
+      if (index === existingOrderIndex) {
+        const otherItems = order.items.filter(item => item !== itemName);
+        const newItems = Array(newQuantity).fill(itemName);
+        return { ...order, items: [...otherItems, ...newItems] };
+      }
+      return order;
+    }));
   };
 
   const handleClearOrder = () => {
@@ -250,6 +263,7 @@ function App() {
     setOrders(updatedOrders);
     setSelectedTable(null);
     setActiveTab('dashboard');
+    showToast(`Order for table ${selectedTable} has been settled.`, 'success');
   };
 
   const handleUpdateOrderStatus = (orderId, newStatus) => {
@@ -272,7 +286,7 @@ function App() {
         return <Dashboard {...dashboardData} />;
       case 'dine-in':
         return selectedTable ? 
-          <DineIn 
+          <CurrentOrder 
             selectedTable={selectedTable} 
             menuItems={menuItems}
             orders={orders}
@@ -292,7 +306,7 @@ function App() {
       case 'reports':
         return <Reports />;
       case 'settings':
-        return <Settings appSettings={appSettings} onSettingsChange={handleAppSettingsChange} />;
+        return <Settings appSettings={appSettings} onSettingsChange={handleAppSettingsChange} onThemeChange={handleThemeChange} showToast={showToast} />;
       case 'profile':
         return <Profile />;
       default:
@@ -302,6 +316,7 @@ function App() {
 
   return (
     <div className="app" data-theme={appSettings.theme}>
+      {toast.show && <Toast message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />}
       <Sidebar logo={appSettings.logo} activeTab={activeTab} setActiveTab={setActiveTab} />
       <div className="app-content">
         <header className="app-header">

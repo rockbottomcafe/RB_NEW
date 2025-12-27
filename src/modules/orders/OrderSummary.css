@@ -1,131 +1,125 @@
 
 .order-summary {
-    background-color: #f9f9f9;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background-color: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  padding: 1.5rem;
+  height: fit-content;
 }
 
-.order-summary h3 {
-    text-align: center;
-    margin-bottom: 20px;
-    color: #333;
+.order-summary h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
 }
 
 .order-items-list {
-    margin-bottom: 20px;
+  margin-bottom: 1.5rem;
 }
 
 .order-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 15px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
 }
 
-.item-info h4 {
-    margin: 0;
-    font-size: 1em;
+.order-item-details h4 {
+  margin: 0;
+  font-weight: 500;
 }
 
-.item-info p {
-    margin: 0;
-    color: #666;
+.order-item-details p {
+  margin: 0;
+  color: var(--text-secondary, #6b7280);
 }
 
-.item-actions {
-    display: flex;
-    align-items: center;
+.order-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .quantity-control {
-    display: flex;
-    align-items: center;
-    margin-right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 0.375rem;
+  padding: 0.25rem 0.5rem;
 }
 
 .quantity-control button {
-    background-color: #eee;
-    border: none;
-    padding: 5px 10px;
-    cursor: pointer;
-    border-radius: 4px;
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  cursor: pointer;
 }
 
 .quantity-control span {
-    padding: 0 10px;
+  font-weight: 600;
 }
 
 .delete-item-button {
-    background: none;
-    border: none;
-    font-size: 1.2em;
-    cursor: pointer;
-    color: #ff4d4d;
+  background: none;
+  border: none;
+  color: #f44336;
+  font-size: 1.25rem;
+  cursor: pointer;
 }
 
-.order-totals .total-row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 10px;
+.order-summary-footer {
+  border-top: 1px solid var(--border-color, #e2e8f0);
+  padding-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
-.order-totals .grand-total {
-    font-weight: bold;
-    font-size: 1.2em;
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 500;
 }
 
-.discount-input {
-    width: 60px;
-    text-align: right;
+.summary-row.total {
+  font-weight: 700;
+  font-size: 1.125rem;
 }
 
 .order-actions {
-    display: flex;
-    flex-direction: column;
-}
-
-.order-actions .button-row {
-    display: flex;
-    justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
 }
 
 .order-actions button {
-    padding: 10px;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    margin-top: 10px;
+  padding: 0.75rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  font-weight: 600;
+  border: none;
 }
 
-.misc-charges-button {
-    background-color: #ffc107;
-    color: white;
+.order-actions .primary {
+  background-color: var(--primary-color, #007bff);
+  color: white;
+  grid-column: 1 / -1; /* Span full width */
 }
 
-.place-order-button {
-    background-color: #ffc107;
-    color: white;
+.order-actions .secondary {
+  background-color: var(--secondary-color, #6c757d);
+  color: white;
 }
 
-.print-bill-button {
-    background-color: #17a2b8;
-    color: white;
-    flex-grow: 1;
-    margin-right: 5px;
+.order-actions .tertiary {
+  background-color: var(--tertiary-color, #f8f9fa);
+  color: var(--text-primary, #212529);
+  border: 1px solid var(--border-color, #e2e8f0);
 }
 
-.settle-payment-button {
-    background-color: #17a2b8;
-    color: white;
-    flex-grow: 1;
-    margin-left: 5px;
+.order-actions .danger {
+  background-color: #f44336;
+  color: white;
+  grid-column: 1 / -1;
 }
-
-.clear-order-button {
-    background-color: #dc3545;
-    color: white;
-}
-
