@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import FloorPlan from '../floor-plan/FloorPlan';
+import FloorPlan from '../floorplan/FloorPlan';
 import CurrentOrder from '../orders/CurrentOrder';
 
 const DineIn = ({ tables, menuItems }) => {

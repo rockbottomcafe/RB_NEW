@@ -19,7 +19,7 @@ const Table = ({ table, order, menuItems, onTableSelect }) => {
   return (
     <div 
       className={`table-card ${status}`}
-      onClick={() => onTableSelect(table.number)}
+      onClick={() => onTableSelect(table)}
     >
       <div className="table-card-header">
         <span className="table-number">{table.number}</span>

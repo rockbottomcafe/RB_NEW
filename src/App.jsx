@@ -1,5 +1,5 @@
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import './App.css';
 import FloorPlan from './modules/floorplan/FloorPlan';
 import Menu from './modules/menu/Menu';
@@ -11,13 +11,16 @@ import Dashboard from './modules/dashboard/Dashboard.jsx';
 import TableSetup from './modules/tablesetup/TableSetup.jsx';
 import AddEditTableModal from './modules/tablesetup/AddEditTableModal.jsx';
 import DineIn from './modules/menu/DineIn.jsx';
+import OrderDetailModal from './modules/orders/OrderDetailModal.jsx';
+import Reports from './modules/reports/Reports.jsx';
 
 function App() {
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState('reports');
   const [theme, setTheme] = useState('light');
   const [isAddItemModalOpen, setAddItemModalOpen] = useState(false);
   const [isAddEditTableModalOpen, setAddEditTableModalOpen] = useState(false);
   const [editingTable, setEditingTable] = useState(null);
+  const [viewingOrder, setViewingOrder] = useState(null);
   const [invoiceSettings, setInvoiceSettings] = useState({
     logo: null,
     header: 'Cafe Rock Bottom',
@@ -36,26 +39,36 @@ function App() {
     { id: 9, number: 'C1', floor: 1 },
     { id: 10, number: 'C2', floor: 1 },
   ]);
-  const [menuItems, setMenuItems] = useState([
-    { id: 1, name: 'Pizza', price: 59.00, category: 'Main Course', foodType: 'Veg' },
-    { id: 2, name: 'Salad', price: 7.99, category: 'Appetizer', foodType: 'Veg' },
-    { id: 3, name: 'Coke', price: 2.99, category: 'Beverage', foodType: 'Veg' },
-  ]);
+
+  const [menuItems, setMenuItems] = useState(() => {
+    const savedMenuItems = localStorage.getItem('menuItems');
+    return savedMenuItems ? JSON.parse(savedMenuItems) : [
+      { id: 1, name: 'Pizza', price: 59.00, category: 'Main Course', foodType: 'Veg' },
+      { id: 2, name: 'Salad', price: 7.99, category: 'Appetizer', foodType: 'Veg' },
+      { id: 3, name: 'Coke', price: 2.99, category: 'Beverage', foodType: 'Veg' },
+    ];
+  });
+
   const [orders, setOrders] = useState([
-    { id: 1, table: 1, items: ['Pizza'], status: 'Billed', paymentMethod: 'Cash' },
-    { id: 2, table: 3, items: ['Salad', 'Coke'], status: 'Pending', paymentMethod: 'UPI' },
+    { id: 1, table: 1, items: ['Pizza'], status: 'Billed', paymentMethod: 'Cash', date: '2025-12-26T14:07:02.000Z' },
+    { id: 2, table: 3, items: ['Salad', 'Coke'], status: 'Pending', paymentMethod: 'UPI', date: '2025-12-26T12:31:17.000Z' },
+    { id: 71, table: 'T5', items: ['Pizza', 'Salad'], total: 159.00, status: 'paid', payment: 'Split', date: '12/26/2025, 11:11:23 AM' },
   ]);
   const [selectedTable, setSelectedTable] = useState(null);
 
+  useEffect(() => {
+    localStorage.setItem('menuItems', JSON.stringify(menuItems));
+  }, [menuItems]);
+
   const dashboardData = useMemo(() => {
-    const completedOrders = orders.filter(o => o.status === 'Completed');
+    const completedOrders = orders.filter(o => o.status === 'Completed' || o.status === 'Billed' || o.status === 'paid');
     const totalSales = completedOrders.reduce((acc, order) => acc + order.items.reduce((itemAcc, itemName) => {
       const menuItem = menuItems.find(mi => mi.name === itemName);
       return itemAcc + (menuItem ? menuItem.price : 0);
     }, 0), 0);
     const totalInvoice = completedOrders.length;
-    const activeTables = tables.filter(t => orders.some(o => o.table === t.number && o.status !== 'Completed')).length;
-    const liveOrders = orders.filter(o => o.status !== 'Completed').length;
+    const activeTables = tables.filter(t => orders.some(o => o.table === t.number && o.status !== 'Completed' && o.status !== 'Billed' && o.status !== 'paid')).length;
+    const liveOrders = orders.filter(o => o.status !== 'Completed' && o.status !== 'Billed' && o.status !== 'paid').length;
     const cashSales = completedOrders.filter(o => o.paymentMethod === 'Cash').reduce((acc, order) => acc + order.items.reduce((itemAcc, itemName) => {
       const menuItem = menuItems.find(mi => mi.name === itemName);
       return itemAcc + (menuItem ? menuItem.price : 0);
@@ -111,6 +124,14 @@ function App() {
   const handleDeleteTable = (tableId) => {
     setTables(tables.filter(t => t.id !== tableId));
   };
+  
+  const handleDeleteOrder = (orderId) => {
+    setOrders(orders.filter(o => o.id !== orderId));
+  };
+
+  const handleDeleteMenuItem = (itemId) => {
+    setMenuItems(menuItems.filter(item => item.id !== itemId));
+  };
 
   const handleInvoiceSettingsChange = (newSettings) => {
     setInvoiceSettings(newSettings);
@@ -120,8 +141,27 @@ function App() {
   const handleCloseAddItemModal = () => setAddItemModalOpen(false);
 
   const handleAddItem = (newItem) => {
-    setMenuItems([...menuItems, { ...newItem, id: menuItems.length > 1 ? Math.max(...menuItems.map(o => o.id)) + 1 : 1 }]);
+    setMenuItems(prevItems => [...prevItems, { ...newItem, id: prevItems.length > 0 ? Math.max(...prevItems.map(o => o.id)) + 1 : 1 }]);
     handleCloseAddItemModal();
+  };
+
+  const handleBulkAdd = (newItems) => {
+    setMenuItems(prevItems => {
+      const updatedItems = [...prevItems];
+      let maxId = updatedItems.length > 0 ? Math.max(...updatedItems.map(item => item.id)) : 0;
+
+      newItems.forEach(newItem => {
+        const existingItemIndex = updatedItems.findIndex(item => item.name.toLowerCase() === newItem.name.toLowerCase());
+        if (existingItemIndex !== -1) {
+          updatedItems[existingItemIndex] = { ...updatedItems[existingItemIndex], ...newItem };
+        } else {
+          maxId++;
+          updatedItems.push({ ...newItem, id: maxId });
+        }
+      });
+
+      return updatedItems;
+    });
   };
 
   const handleTableSelect = (tableNumber) => {
@@ -191,7 +231,7 @@ function App() {
     if (!selectedTable) return;
     const updatedOrders = orders.map(o => {
       if (o.table === selectedTable && o.status !== 'Completed') {
-        return { ...o, status: 'Completed', paymentMethod: 'Cash' }; // Default to Cash
+        return { ...o, status: 'Completed', paymentMethod: 'Cash', date: new Date().toISOString() }; // Default to Cash
       }
       return o;
     });
@@ -232,11 +272,13 @@ function App() {
           /> : 
           <FloorPlan tables={tables} orders={orders} onTableSelect={handleTableSelect} />;
       case 'menu-items':
-        return <Menu menuItems={menuItems} onOpenAddItemModal={handleOpenAddItemModal} />;
+        return <Menu menuItems={menuItems} onOpenAddItemModal={handleOpenAddItemModal} onDeleteItem={handleDeleteMenuItem} onBulkAdd={handleBulkAdd} />;
       case 'table-setup':
         return <TableSetup tables={tables} onAddTable={handleOpenAddTableModal} onEditTable={handleOpenEditTableModal} onDeleteTable={handleDeleteTable} />;
       case 'order-history':
-        return <Orders orders={orders} onUpdateStatus={handleUpdateOrderStatus} onRemoveItem={handleRemoveOrderItem} />;
+        return <Orders orders={orders} menuItems={menuItems} onDeleteOrder={handleDeleteOrder} onOpenViewOrderModal={setViewingOrder} />;
+      case 'reports':
+        return <Reports />;
       case 'settings':
         return <Settings theme={theme} onThemeChange={setTheme} invoiceSettings={invoiceSettings} onInvoiceSettingsChange={handleInvoiceSettingsChange} />;
       default:
@@ -267,6 +309,13 @@ function App() {
         onSave={handleSaveTable}
         table={editingTable}
       />
+       {viewingOrder && 
+        <OrderDetailModal 
+          order={viewingOrder} 
+          menuItems={menuItems}
+          onClose={() => setViewingOrder(null)} 
+        />
+      }
     </div>
   );
 }

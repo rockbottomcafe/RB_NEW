@@ -4,7 +4,7 @@ import './CurrentOrder.css';
 import MenuGrid from './MenuGrid';
 import OrderSummary from './OrderSummary';
 
-const CurrentOrder = ({ menuItems, onBack, table }) => {
+const CurrentOrder = ({ table, menuItems, onBack }) => {
   const [currentOrder, setCurrentOrder] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -29,7 +29,7 @@ const CurrentOrder = ({ menuItems, onBack, table }) => {
       ));
     }
   };
-  
+
   const categories = ['All', ...new Set(menuItems.map(item => item.category))];
 
   const filteredMenuItems = menuItems.filter(item =>

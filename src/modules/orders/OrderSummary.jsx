@@ -1,14 +1,15 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import './OrderSummary.css';
 
 const OrderSummary = ({ orderItems, onUpdateQuantity }) => {
+  const [discount, setDiscount] = useState(0);
+
   const calculateSubtotal = () => {
     return orderItems.reduce((total, item) => total + item.price * item.quantity, 0);
   };
 
   const subtotal = calculateSubtotal();
-  const discount = 0;
   const total = subtotal - discount;
 
   return (
@@ -39,17 +40,29 @@ const OrderSummary = ({ orderItems, onUpdateQuantity }) => {
         </div>
         <div className="total-row">
           <span>Discount</span>
-          <span>₹{discount.toFixed(2)}</span>
+          <input 
+            type="number" 
+            value={discount} 
+            onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)} 
+            className="discount-input"
+          />
         </div>
         <div className="total-row grand-total">
           <span>Total</span>
           <span>₹{total.toFixed(2)}</span>
         </div>
+        <div className="total-row">
+          <span>Duration</span>
+          <span>0 min</span>
+        </div>
       </div>
       <div className="order-actions">
+        <button className="misc-charges-button">Add MISC Charges</button>
         <button className="place-order-button">Place / Update Order</button>
-        <button className="print-bill-button">Print Bill</button>
-        <button className="settle-payment-button">Settle Payment</button>
+        <div className="button-row">
+          <button className="print-bill-button">Print Bill</button>
+          <button className="settle-payment-button">Settle Payment</button>
+        </div>
         <button className="clear-order-button">Clear Order</button>
       </div>
     </div>
