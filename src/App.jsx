@@ -16,14 +16,16 @@ import Reports from './modules/reports/Reports.jsx';
 import Profile from './modules/profile/Profile.jsx';
 import { themes } from './themes';
 import Toast from './components/toast/Toast.jsx';
+import Receipt from './modules/orders/Receipt.jsx';
 
 function App() {
-  const [activeTab, setActiveTab] = useState('reports');
+  const [activeTab, setActiveTab] = useState('dine-in');
   const [isAddItemModalOpen, setAddItemModalOpen] = useState(false);
   const [isAddEditTableModalOpen, setAddEditTableModalOpen] = useState(false);
   const [editingTable, setEditingTable] = useState(null);
   const [viewingOrder, setViewingOrder] = useState(null);
   const [toast, setToast] = useState({ show: false, message: '', type: '' });
+  const [printing, setPrinting] = useState(false);
 
   const showToast = (message, type) => {
     setToast({ show: true, message, type });
@@ -89,16 +91,23 @@ function App() {
     ];
   });
 
-  const [orders, setOrders] = useState([
-    { id: 1, table: 1, items: ['Pizza'], status: 'Billed', paymentMethod: 'Cash', date: '2025-12-26T14:07:02.000Z' },
-    { id: 2, table: 3, items: ['Salad', 'Coke'], status: 'Pending', paymentMethod: 'UPI', date: '2025-12-26T12:31:17.000Z' },
-    { id: 71, table: 'T5', items: ['Pizza', 'Salad'], total: 159.00, status: 'paid', payment: 'Split', date: '12/26/2025, 11:11:23 AM' },
-  ]);
+  const [orders, setOrders] = useState(() => {
+    const savedOrders = localStorage.getItem('orders');
+    return savedOrders ? JSON.parse(savedOrders) : [
+      { id: 1, table: 1, items: ['Pizza'], status: 'Billed', paymentMethod: 'Cash', date: '2025-12-26T14:07:02.000Z' },
+      { id: 2, table: 3, items: ['Salad', 'Coke'], status: 'Pending', paymentMethod: 'UPI', date: '2025-12-26T12:31:17.000Z' },
+    ];
+  });
+
   const [selectedTable, setSelectedTable] = useState(null);
 
   useEffect(() => {
     localStorage.setItem('menuItems', JSON.stringify(menuItems));
   }, [menuItems]);
+
+  useEffect(() => {
+    localStorage.setItem('orders', JSON.stringify(orders));
+  }, [orders]);
 
   const dashboardData = useMemo(() => {
     const completedOrders = orders.filter(o => o.status === 'Completed' || o.status === 'Billed' || o.status === 'paid');
@@ -213,19 +222,26 @@ function App() {
   const handleAddItemToOrder = (itemName) => {
     if (!selectedTable) return;
 
-    const existingOrderIndex = orders.findIndex(o => o.table === selectedTable && o.status !== 'Completed');
-    
+    const existingOrderIndex = orders.findIndex(
+      (o) => o.table === selectedTable && o.status !== 'Completed' && o.status !== 'Billed'
+    );
+
     if (existingOrderIndex > -1) {
-      const updatedOrders = [...orders];
-      updatedOrders[existingOrderIndex].items.push(itemName);
+      const updatedOrders = orders.map((order, index) => {
+        if (index === existingOrderIndex) {
+          return { ...order, items: [...order.items, itemName], status: 'Pending' };
+        }
+        return order;
+      });
       setOrders(updatedOrders);
     } else {
       const newOrder = {
-        id: orders.length > 0 ? Math.max(...orders.map(o => o.id)) + 1 : 1,
+        id: orders.length > 0 ? Math.max(...orders.map((o) => o.id)) + 1 : 1,
         table: selectedTable,
         items: [itemName],
         status: 'Pending',
-        paymentMethod: ''
+        paymentMethod: '',
+        date: new Date().toISOString()
       };
       setOrders([...orders, newOrder]);
     }
@@ -233,60 +249,82 @@ function App() {
 
   const handleUpdateOrder = (itemName, newQuantity) => {
     if (!selectedTable) return;
-    const existingOrderIndex = orders.findIndex(o => o.table === selectedTable && o.status !== 'Completed');
-    if (existingOrderIndex === -1) return;
 
-    setOrders(orders.map((order, index) => {
-      if (index === existingOrderIndex) {
-        const otherItems = order.items.filter(item => item !== itemName);
-        const newItems = Array(newQuantity).fill(itemName);
-        return { ...order, items: [...otherItems, ...newItems] };
+    const orderIndex = orders.findIndex(
+      (o) => o.table === selectedTable && o.status !== 'Completed' && o.status !== 'Billed'
+    );
+
+    if (orderIndex === -1) return;
+
+    const updatedOrders = orders.map((order, index) => {
+      if (index === orderIndex) {
+        const otherItems = order.items.filter((item) => item !== itemName);
+        const updatedItemInstances = Array.from({ length: newQuantity }, () => itemName);
+        if (otherItems.length === 0 && updatedItemInstances.length === 0) {
+          return null; // This will be filtered out later
+        }
+        return { ...order, items: [...otherItems, ...updatedItemInstances] };
       }
       return order;
-    }));
+    }).filter(Boolean); // remove null entries
+
+    setOrders(updatedOrders);
   };
+
+  const handlePlaceOrder = () => {
+    if (!selectedTable) return;
+    const orderIndex = orders.findIndex(o => o.table === selectedTable && o.status === 'Pending');
+    if (orderIndex > -1) {
+        showToast('Order has been placed/updated!', 'success');
+    }
+  }
 
   const handleClearOrder = () => {
     if (!selectedTable) return;
-    const updatedOrders = orders.filter(o => !(o.table === selectedTable && o.status !== 'Completed'));
-    setOrders(updatedOrders);
+
+    if (window.confirm('Are you sure you want to clear the entire order for this table?')) {
+        const updatedOrders = orders.filter(
+            (o) => o.table !== selectedTable || (o.status === 'Completed' || o.status === 'Billed')
+        );
+        setOrders(updatedOrders);
+        showToast('Order has been cleared.', 'success');
+    }
   };
 
   const handleSettlePayment = () => {
     if (!selectedTable) return;
     const updatedOrders = orders.map(o => {
-      if (o.table === selectedTable && o.status !== 'Completed') {
-        return { ...o, status: 'Completed', paymentMethod: 'Cash', date: new Date().toISOString() }; // Default to Cash
+      if (o.table === selectedTable && o.status === 'Pending') {
+        return { ...o, status: 'Billed' };
       }
       return o;
     });
     setOrders(updatedOrders);
-    setSelectedTable(null);
-    setActiveTab('dashboard');
-    showToast(`Order for table ${selectedTable} has been settled.`, 'success');
+    showToast(`Order for table ${selectedTable} has been billed.`, 'success');
   };
 
-  const handleUpdateOrderStatus = (orderId, newStatus) => {
-    setOrders(orders.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
-  };
-
-  const handleRemoveOrderItem = (orderId, itemToRemove) => {
-    const updatedOrders = orders.map(order => {
-      if (order.id === orderId) {
-        return { ...order, items: order.items.filter(item => item !== itemToRemove) };
-      }
-      return order;
-    });
-    setOrders(updatedOrders);
-  };
+  const handlePrintBill = () => {
+    setPrinting(true);
+    setTimeout(() => {
+        window.print();
+        setPrinting(false);
+    }, 100); // Allow time for receipt to render
+  }
 
   const renderContent = () => {
+    const currentOrder = orders.find(o => o.table === selectedTable && o.status !== 'Completed' && o.status !== 'Billed');
+    
+    if (printing && currentOrder) {
+        return <Receipt order={currentOrder} menuItems={menuItems} appSettings={appSettings}/>
+    }
+
     switch (activeTab) {
       case 'dashboard':
         return <Dashboard {...dashboardData} />;
       case 'dine-in':
         return selectedTable ? 
           <CurrentOrder 
+            key={selectedTable} // Force re-render on table change
             selectedTable={selectedTable} 
             menuItems={menuItems}
             orders={orders}
@@ -295,6 +333,8 @@ function App() {
             onUpdateOrder={handleUpdateOrder}
             onClearOrder={handleClearOrder}
             onSettlePayment={handleSettlePayment}
+            onPlaceOrder={handlePlaceOrder}
+            onPrintBill={handlePrintBill}
           /> : 
           <FloorPlan tables={tables} orders={orders} onTableSelect={handleTableSelect} />;
       case 'menu-items':

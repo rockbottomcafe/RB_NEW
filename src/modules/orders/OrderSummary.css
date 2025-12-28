@@ -1,125 +1,110 @@
 
 .order-summary {
-  background-color: white;
-  border-radius: 0.5rem;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-  padding: 1.5rem;
-  height: fit-content;
+    background-color: var(--background-secondary);
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
 }
 
 .order-summary h2 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 1.5rem;
+    margin-top: 0;
+    margin-bottom: 15px;
+    text-align: center;
+    color: var(--text-primary);
 }
 
-.order-items-list {
-  margin-bottom: 1.5rem;
+.order-items {
+    flex-grow: 1;
+    overflow-y: auto;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    padding: 10px 0;
 }
 
-.order-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
+.empty-order {
+    text-align: center;
+    color: var(--text-secondary);
+    margin-top: 20px;
 }
 
-.order-item-details h4 {
-  margin: 0;
-  font-weight: 500;
+.order-total {
+    padding: 15px 0;
+    border-bottom: 1px solid var(--border-color);
 }
 
-.order-item-details p {
-  margin: 0;
-  color: var(--text-secondary, #6b7280);
+.order-total p {
+    display: flex;
+    justify-content: space-between;
+    margin: 5px 0;
+    color: var(--text-secondary);
 }
 
-.order-item-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.quantity-control {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: 0.375rem;
-  padding: 0.25rem 0.5rem;
-}
-
-.quantity-control button {
-  background: none;
-  border: none;
-  font-size: 1.25rem;
-  cursor: pointer;
-}
-
-.quantity-control span {
-  font-weight: 600;
-}
-
-.delete-item-button {
-  background: none;
-  border: none;
-  color: #f44336;
-  font-size: 1.25rem;
-  cursor: pointer;
-}
-
-.order-summary-footer {
-  border-top: 1px solid var(--border-color, #e2e8f0);
-  padding-top: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.summary-row {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 500;
-}
-
-.summary-row.total {
-  font-weight: 700;
-  font-size: 1.125rem;
+.order-total p.total {
+    font-weight: bold;
+    font-size: 1.2em;
+    color: var(--text-primary);
 }
 
 .order-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 15px;
 }
 
-.order-actions button {
-  padding: 0.75rem;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  font-weight: 600;
-  border: none;
+.action-button {
+    padding: 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1em;
+    font-weight: 500;
+    transition: background-color 0.2s, opacity 0.2s;
 }
 
-.order-actions .primary {
-  background-color: var(--primary-color, #007bff);
-  color: white;
-  grid-column: 1 / -1; /* Span full width */
+.action-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
 }
 
-.order-actions .secondary {
-  background-color: var(--secondary-color, #6c757d);
-  color: white;
+.place-order {
+    background-color: var(--primary-color);
+    color: white;
+    grid-column: 1 / -1; /* Span full width */
 }
 
-.order-actions .tertiary {
-  background-color: var(--tertiary-color, #f8f9fa);
-  color: var(--text-primary, #212529);
-  border: 1px solid var(--border-color, #e2e8f0);
+.place-order:hover:not(:disabled) {
+    background-color: var(--primary-dark);
 }
 
-.order-actions .danger {
-  background-color: #f44336;
-  color: white;
-  grid-column: 1 / -1;
+.print-bill {
+    background-color: var(--background-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
 }
+
+.print-bill:hover:not(:disabled) {
+    background-color: var(--hover-color);
+}
+
+.settle-payment {
+    background-color: var(--text-secondary);
+    color: white;
+}
+
+.settle-payment:hover:not(:disabled) {
+    filter: brightness(1.2);
+}
+
+.clear-order {
+    background-color: var(--error-color);
+    color: white;
+    grid-column: 1 / -1; /* Span full width */
+}
+
+.clear-order:hover:not(:disabled) {
+    background-color: #c82333; /* Darker red */
+}
+
