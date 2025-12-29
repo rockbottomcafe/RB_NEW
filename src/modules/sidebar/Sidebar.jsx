@@ -2,7 +2,7 @@
 import React from 'react';
 import './Sidebar.css';
 
-const Sidebar = ({ activeTab, setActiveTab, appSettings }) => {
+const Sidebar = ({ activeTab, onNavigate, appSettings }) => {
   return (
     <div className="sidebar">
       <div className="sidebar-header">
@@ -10,15 +10,15 @@ const Sidebar = ({ activeTab, setActiveTab, appSettings }) => {
         <span className="sidebar-title">Rock Bottom</span>
       </div>
       <ul className="sidebar-menu">
-        <li className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => setActiveTab('dashboard')}>Dashboard</li>
-        <li className={activeTab === 'dine-in' ? 'active' : ''} onClick={() => setActiveTab('dine-in')}>Dine In</li>
-        <li className={activeTab === 'menu-items' ? 'active' : ''} onClick={() => setActiveTab('menu-items')}>Menu Items</li>
-        <li className={activeTab === 'table-setup' ? 'active' : ''} onClick={() => setActiveTab('table-setup')}>Table Setup</li>
-        <li className={activeTab === 'order-history' ? 'active' : ''} onClick={() => setActiveTab('order-history')}>Order History</li>
-        <li className={activeTab === 'reports' ? 'active' : ''} onClick={() => setActiveTab('reports')}>Reports</li>
-        <li className={activeTab === 'settings' ? 'active' : ''} onClick={() => setActiveTab('settings')}>Settings</li>
-        <li className={activeTab === 'profile' ? 'active' : ''} onClick={() => setActiveTab('profile')}>Profile</li>
-        <li className={activeTab === 'help' ? 'active' : ''} onClick={() => setActiveTab('help')}>Help</li>
+        <li className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => onNavigate('dashboard')}>Dashboard</li>
+        <li className={activeTab === 'dine-in' ? 'active' : ''} onClick={() => onNavigate('dine-in')}>Dine In</li>
+        <li className={activeTab === 'menu-items' ? 'active' : ''} onClick={() => onNavigate('menu-items')}>Menu Items</li>
+        <li className={activeTab === 'table-setup' ? 'active' : ''} onClick={() => onNavigate('table-setup')}>Table Setup</li>
+        <li className={activeTab === 'order-history' ? 'active' : ''} onClick={() => onNavigate('order-history')}>Order History</li>
+        <li className={activeTab === 'reports' ? 'active' : ''} onClick={() => onNavigate('reports')}>Reports</li>
+        <li className={activeTab === 'settings' ? 'active' : ''} onClick={() => onNavigate('settings')}>Settings</li>
+        <li className={activeTab === 'profile' ? 'active' : ''} onClick={() => onNavigate('profile')}>Profile</li>
+        <li className={activeTab === 'help' ? 'active' : ''} onClick={() => onNavigate('help')}>Help</li>
       </ul>
     </div>
   );

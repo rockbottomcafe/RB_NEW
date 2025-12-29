@@ -41,8 +41,8 @@
 
 .menu-controls {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
+    gap: 15px;
     margin-bottom: 20px;
 }
 
@@ -52,7 +52,8 @@
     background-color: var(--background-secondary);
     padding: 8px 12px;
     border-radius: 5px;
-    width: 300px;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .search-bar input {

@@ -58,7 +58,7 @@ const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, o
     const categories = useMemo(() => ['All', ...new Set(menuItems.map(item => item.category))], [menuItems]);
 
     const handleSettle = () => {
-        if (isPlaced) {
+        if (isBilled) {
             setPaymentModalOpen(true);
         }
     };
@@ -89,14 +89,25 @@ const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, o
     };
 
     const handleAddMiscCharge = () => {
-        const miscCharge = {
-            id: `misc-${Date.now()}`,
-            name: 'MISC',
-            price: 85.00, // Example fixed price, can be dynamic
-            quantity: 1
-        };
-        const updatedItems = [...localOrder.items, miscCharge];
-        setLocalOrder({ ...localOrder, items: updatedItems });
+        const durationInMinutes = Math.floor(duration / 60);
+        const miscChargePrice = durationInMinutes * 2.5;
+        const miscItem = localOrder.items.find(item => item.name === 'MISC');
+
+        if (miscItem) {
+            const updatedItems = localOrder.items.map(item =>
+                item.name === 'MISC' ? { ...item, price: miscChargePrice } : item
+            );
+            setLocalOrder({ ...localOrder, items: updatedItems });
+        } else {
+            const miscCharge = {
+                id: `misc-${Date.now()}`,
+                name: 'MISC',
+                price: miscChargePrice,
+                quantity: 1
+            };
+            const updatedItems = [...localOrder.items, miscCharge];
+            setLocalOrder({ ...localOrder, items: updatedItems });
+        }
     };
 
     const renderOrderSummary = () => (
@@ -154,7 +165,7 @@ const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, o
                 <button
                     className="action-button misc-charge-button"
                     onClick={handleAddMiscCharge}
-                    disabled={!isPlaced && !isBilled}
+                    disabled={!(isPlaced || isBilled)}
                 >
                     Add MISC Charges
                 </button>
@@ -162,10 +173,10 @@ const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, o
                     {isPlaced ? 'Update Order' : 'Place Order'}
                 </button>
                 <div className="secondary-actions">
-                    <button className="action-button" onClick={() => onPrintBill(localOrder)} disabled={!isPlaced && !isBilled}>
+                    <button className="action-button" onClick={() => onPrintBill(localOrder)} disabled={!(isPlaced || isBilled)}>
                         Print Bill
                     </button>
-                    <button className="action-button" onClick={handleSettle} disabled={!isPlaced}>
+                    <button className="action-button" onClick={handleSettle} disabled={!isBilled}>
                         Settle Payment
                     </button>
                 </div>
@@ -178,7 +189,7 @@ const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, o
 
     return (
         <div className="current-order-page">
-            <div className={`menu-section ${isBilled ? 'disabled' : ''}`}>
+            <div className={`menu-section`}>
                 <div className="page-header">
                     <h2>Menu</h2>
                     <button onClick={onBackToFloorPlan} className="back-button">Back to Floor Plan</button>
@@ -191,7 +202,6 @@ const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, o
                             placeholder="Search menu items..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            disabled={isBilled}
                         />
                     </div>
                     <div className="category-filters">
@@ -200,7 +210,6 @@ const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, o
                                 key={category}
                                 className={`category-button ${selectedCategory === category ? 'active' : ''}`}
                                 onClick={() => setSelectedCategory(category)}
-                                disabled={isBilled}
                             >
                                 {category}
                             </button>
@@ -211,8 +220,8 @@ const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, o
                     {filteredMenuItems.map(item => (
                         <div
                             key={item.id}
-                            className={`menu-item-card ${isBilled ? 'disabled' : ''}`}
-                            onClick={() => !isBilled && onAddItemToOrder(item.name)}
+                            className={`menu-item-card`}
+                            onClick={() => onAddItemToOrder(item.name)}
                         >
                             <span className="item-food-type">{item.foodType === 'Veg' ? '●' : '■'}</span>
                             <span className="item-name">{item.name}</span>

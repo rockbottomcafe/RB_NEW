@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import './App.css';
 import FloorPlan from './modules/floorplan/FloorPlan';
@@ -18,9 +19,50 @@ import { themes } from './themes';
 import Toast from './components/toast/Toast.jsx';
 import Receipt from './modules/orders/Receipt.jsx';
 import receiptCss from './modules/orders/Receipt.css?raw';
+import ConfirmDialog from './components/dialog/ConfirmDialog.jsx';
 
 const MISC_ITEM_ID = 9999;
 const MISC_ITEM_NAME = 'MISC';
+
+const PrintPortal = ({ children, onPrinted }) => {
+    const iframeRef = useRef();
+
+    useEffect(() => {
+        const iframe = iframeRef.current;
+        if (iframe && children) {
+            const doc = iframe.contentDocument;
+            doc.open();
+            doc.write('<html><head></head><body></body></html>');
+            doc.close();
+
+            const style = doc.createElement('style');
+            style.textContent = receiptCss;
+            doc.head.appendChild(style);
+
+            const printRoot = doc.body;
+            ReactDOM.render(children, printRoot, () => {
+                const img = printRoot.querySelector('img');
+                const handlePrint = () => {
+                    iframe.contentWindow.focus();
+                    iframe.contentWindow.print();
+                    if (onPrinted) {
+                        onPrinted();
+                    }
+                };
+
+                if (img && !img.complete) {
+                    img.onload = handlePrint;
+                    img.onerror = handlePrint;
+                } else {
+                    handlePrint();
+                }
+            });
+        }
+    }, [children, onPrinted]);
+
+    return children ? <iframe ref={iframeRef} style={{ display: 'none' }} title="Print Portal" /> : null;
+};
+
 
 function App() {
   const [activeTab, setActiveTab] = useState('dine-in');
@@ -29,6 +71,8 @@ function App() {
   const [editingTable, setEditingTable] = useState(null);
   const [viewingOrder, setViewingOrder] = useState(null);
   const [toast, setToast] = useState({ show: false, message: '', type: '' });
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, message: '', onConfirm: () => {} });
+  const [orderToPrint, setOrderToPrint] = useState(null);
 
   const showToast = (message, type) => {
     setToast({ show: true, message, type });
@@ -253,17 +297,25 @@ function App() {
   };
 
   const handleBackToFloorPlan = () => {
-    const currentOrder = orders.find(o => o.table === selectedTable && o.status === 'Pending');
-    if (currentOrder && currentOrder.items.length > 0) {
-        if (window.confirm('You have an unsaved order. Are you sure you want to clear it and go back to the floor plan?')) {
-            handleClearOrder(false);
-            setSelectedTable(null);
-            setActiveTab('dine-in');
-        } 
+    const currentOrder = orders.find(o => o.table === selectedTable && o.status !== 'Completed' && o.status !== 'Billed');
+
+    if (currentOrder.status === 'Placed' || currentOrder.status === 'Billed') {
+      setSelectedTable(null);
+      setActiveTab('dine-in');
+      return;
+    }
+
+    if (currentOrder.items.length === 0) {
+      handleClearOrder(false);
     } else {
-        handleClearOrder(false);
-        setSelectedTable(null);
-        setActiveTab('dine-in');
+      setConfirmDialog({
+        isOpen: true,
+        message: 'You have an unsaved order. Are you sure you want to clear it and go back to the floor plan?',
+        onConfirm: () => {
+          handleClearOrder(false);
+          setConfirmDialog({ isOpen: false, message: '', onConfirm: () => {} });
+        }
+      });
     }
   };
 
@@ -356,8 +408,7 @@ function App() {
                   } else {
                       newItems = [...order.items, { id: MISC_ITEM_ID, name: MISC_ITEM_NAME, price: miscCharge, quantity: 1 }];
                   }
-                  const newStatus = order.status === 'Placed' ? 'Placed' : 'Pending';
-                  return { ...order, items: newItems, status: newStatus };
+                  return { ...order, items: newItems };
               }
               return order;
           });
@@ -365,12 +416,12 @@ function App() {
       showToast('MISC charge added/updated', 'success');
   };
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = (orderToPlace) => {
     if (!selectedTable) return;
     setOrders(orders.map(o => {
-        if (o.table === selectedTable && o.status === 'Pending') {
+        if (o.table === selectedTable && o.status !== 'Billed') {
             const newDate = o.date ? o.date : new Date().toISOString();
-            return { ...o, status: 'Placed', date: newDate };
+            return { ...orderToPlace, status: 'Placed', date: newDate };
         }
         return o;
     }));
@@ -390,52 +441,58 @@ function App() {
     };
 
     if (confirm) {
-        if (window.confirm('Are you sure you want to clear the entire order for this table?')) {
-            clear();
+      setConfirmDialog({
+        isOpen: true,
+        message: 'Are you sure you want to clear the entire order for this table?',
+        onConfirm: () => {
+          clear();
+          setConfirmDialog({ isOpen: false, message: '', onConfirm: () => {} });
         }
+      });
     } else {
-        setOrders(currentOrders => 
-            currentOrders.map(o => 
-                o.table === selectedTable && o.status === 'Pending' ? { ...o, items: [], discount: 0 } : o
+        clear();
+    }
+  };
+
+  const handleSettlePayment = (paymentInfo, order) => {
+    if (!order) return;
+    const updatedOrders = orders.map(o => {
+      if (o.id === order.id) {
+        return { ...o, status: 'Paid', paymentMethod: paymentInfo };
+      }
+      return o;
+    });
+    setOrders(updatedOrders);
+    showToast(`Order for table ${order.table} has been paid.`, 'success');
+    setSelectedTable(null);
+  };
+
+  const handlePrintBill = (order) => {
+    if (!order) {
+        showToast('No order to print.', 'error');
+        return;
+    }
+    setOrderToPrint(order);
+    showToast('Generating bill...', 'success');
+  };
+
+  const onBillPrinted = () => {
+    const originalOrder = orderToPrint;
+    setOrderToPrint(null);
+    if (originalOrder && originalOrder.status !== 'Billed') {
+        setOrders(currentOrders =>
+            currentOrders.map(o =>
+                o.id === originalOrder.id ? { ...o, status: 'Billed' } : o
             )
         );
     }
   };
 
-  const handleSettlePayment = (paymentInfo) => {
-    if (!selectedTable) return;
-    const updatedOrders = orders.map(o => {
-      if (o.table === selectedTable && (o.status === 'Placed' || o.status === 'Billed')) {
-        return { ...o, status: 'Billed', paymentMethod: paymentInfo };
-      }
-      return o;
-    });
-    setOrders(updatedOrders);
-    showToast(`Order for table ${selectedTable} has been billed.`, 'success');
-    setSelectedTable(null);
-  };
-
-  const handlePrintBill = () => {
-    const orderToPrint = orders.find(o => o.table === selectedTable && (o.status === 'Placed' || o.status === 'Billed'));
-    if (!orderToPrint) {
-        showToast('No order to print for this table.', 'error');
-        return;
+  const handleNavigation = (tab) => {
+    if (tab === 'dine-in') {
+      setSelectedTable(null);
     }
-    
-    const receiptElement = <Receipt order={orderToPrint} menuItems={menuItems} appSettings={appSettings} />;
-
-    const printWindow = window.open('', '_blank');
-    printWindow.document.write(`<html><head><title>Receipt</title><style>${receiptCss}</style></head><body></body></html>`);
-    printWindow.document.close();
-
-    ReactDOM.render(receiptElement, printWindow.document.body);
-
-    setTimeout(() => {
-        printWindow.focus();
-        printWindow.print();
-        printWindow.close();
-    }, 250);
-    showToast('Printing bill...', 'success');
+    setActiveTab(tab);
   };
 
   const renderContent = () => {
@@ -459,7 +516,7 @@ function App() {
             onPlaceOrder={handlePlaceOrder}
             onPrintBill={handlePrintBill}
             onAddMiscCharge={handleAddMiscCharge}
-            onRemoveOrderItem={handleRemoveOrderItem} // Pass the new function
+            onRemoveOrderItem={handleRemoveOrderItem}
             appSettings={appSettings}
           /> : 
           <FloorPlan 
@@ -487,8 +544,19 @@ function App() {
 
   return (
     <div className="app" data-theme={appSettings.theme}>
+      {orderToPrint && (
+          <PrintPortal onPrinted={onBillPrinted}>
+              <Receipt order={orderToPrint} menuItems={menuItems} appSettings={appSettings} />
+          </PrintPortal>
+      )}
       {toast.show && <Toast message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />}
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} appSettings={appSettings} />
+      <ConfirmDialog 
+        isOpen={confirmDialog.isOpen} 
+        message={confirmDialog.message} 
+        onConfirm={confirmDialog.onConfirm} 
+        onCancel={() => setConfirmDialog({ isOpen: false, message: '', onConfirm: () => {} })} 
+      />
+      <Sidebar activeTab={activeTab} onNavigate={handleNavigation} appSettings={appSettings} />
       <div className="app-content">
         <header className="app-header">
           <div className="header-left">

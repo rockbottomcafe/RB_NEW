@@ -1,21 +1,13 @@
-
 .table-card {
   border-radius: 8px;
-  padding: 16px;
+  padding: 8px 16px; /* Adjusted padding */
   cursor: pointer;
-  color: white;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  color: white;
+  height: 130px; /* Set fixed height */
   align-items: center;
-  text-align: center;
-  transition: transform 0.2s, box-shadow 0.2s;
-  min-height: 80px;
-}
-
-.table-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  justify-content: space-around; /* Adjusted justification */
 }
 
 .table-card.available {
@@ -30,13 +22,34 @@
   background-color: #ffc107;
 }
 
+.table-card-header {
+  align-self: flex-start;
+}
+
 .table-number {
-  font-weight: 600;
-  font-size: 20px;
-  margin-bottom: 4px;
+  font-weight: bold;
+  font-size: 1.5em;
+}
+
+.table-card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-grow: 1;
 }
 
 .table-status {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 1em;
+  margin-bottom: 4px;
+}
+
+.table-bill {
+  font-size: 1.5em; /* Increased font size */
+  font-weight: bold; /* Ensured font is bold */
+  margin-bottom: 4px;
+}
+
+.table-time {
+  font-size: 0.9em; /* Decreased font size */
 }

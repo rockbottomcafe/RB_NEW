@@ -43,7 +43,6 @@ const Table = ({ table, order, onTableSelect, appSettings }) => {
                     <div className="table-status">Available</div>
                 ) : (
                     <>
-                        <div className="table-status">{status.charAt(0).toUpperCase() + status.slice(1)}</div>
                         <div className="table-bill">{appSettings.currencySymbol}{orderTotal.toFixed(2)}</div>
                         {duration > 0 && <div className="table-time">{formatDuration(duration)}</div>}
                     </>

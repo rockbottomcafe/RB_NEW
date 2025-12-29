@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { FiEye, FiPrinter, FiTrash } from 'react-icons/fi';
+import OrderCard from './OrderCard';
 import './Orders.css';
 
 const Orders = ({ orders, menuItems, onDeleteOrder, onOpenViewOrderModal }) => {
@@ -8,6 +8,11 @@ const Orders = ({ orders, menuItems, onDeleteOrder, onOpenViewOrderModal }) => {
 
   const calculateTotal = (order) => {
     if (order.total) return order.total;
+    if (order.items.length > 0 && typeof order.items[0] === 'object') {
+        return order.items.reduce((total, item) => {
+            return total + (item.price * item.quantity);
+        }, 0) - (order.discount || 0);
+    }
     return order.items.reduce((acc, itemName) => {
       const menuItem = menuItems.find(mi => mi.name === itemName);
       return acc + (menuItem ? menuItem.price : 0);
@@ -33,6 +38,7 @@ const Orders = ({ orders, menuItems, onDeleteOrder, onOpenViewOrderModal }) => {
             .invoice-box table tr.top table td { padding-bottom: 20px; }
             .invoice-box table tr.heading td { background: #eee; border-bottom: 1px solid #ddd; font-weight: bold; }
             .invoice-box table tr.item td { border-bottom: 1px solid #eee; }
+            .invoice-box table tr.total td:nth-child(2) { border-top: 2px solid #eee; font-weight: bold; }
           </style>
         </head>
         <body>
@@ -54,15 +60,22 @@ const Orders = ({ orders, menuItems, onDeleteOrder, onOpenViewOrderModal }) => {
                 <td>Item</td>
                 <td>Price</td>
               </tr>
-              ${order.items.map(item => `
-                <tr class="item">
-                  <td>${item}</td>
-                  <td>$${menuItems.find(mi => mi.name === item)?.price.toFixed(2) || '0.00'}</td>
-                </tr>
-              `).join('')}
+              ${order.items.map(item => {
+                const isObject = typeof item === 'object' && item !== null;
+                const itemName = isObject ? item.name : item;
+                const quantity = isObject ? ` x ${item.quantity}` : '';
+                const menuItem = menuItems.find(mi => mi.name === itemName);
+                const price = isObject ? item.price : (menuItem ? menuItem.price : 0);
+                return `
+                  <tr class="item">
+                    <td>${itemName}${quantity}</td>
+                    <td>₹${price.toFixed(2)}</td>
+                  </tr>
+                `;
+              }).join('')}
               <tr class="total">
                 <td></td>
-                <td>Total: $${calculateTotal(order).toFixed(2)}</td>
+                <td>Total: ₹${calculateTotal(order).toFixed(2)}</td>
               </tr>
             </table>
           </div>
@@ -88,37 +101,17 @@ const Orders = ({ orders, menuItems, onDeleteOrder, onOpenViewOrderModal }) => {
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
       />
-      <div className="order-history-table-container">
-        <table className="order-history-table">
-          <thead>
-            <tr>
-              <th>Order ID</th>
-              <th>Table</th>
-              <th>Total</th>
-              <th>Status</th>
-              <th>Payment</th>
-              <th>Date</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredOrders.map(order => (
-              <tr key={order.id}>
-                <td>#{order.id}</td>
-                <td>{order.table}</td>
-                <td>${calculateTotal(order).toFixed(2)}</td>
-                <td><span className={`status-pill status-${order.status?.toLowerCase()}`}>{order.status}</span></td>
-                <td>{order.paymentMethod || order.payment}</td>
-                <td>{new Date(order.date).toLocaleString()}</td>
-                <td className="order-actions">
-                  <button onClick={() => onOpenViewOrderModal(order)} className="action-button"><FiEye /></button>
-                  <button onClick={() => handlePrint(order)} className="action-button"><FiPrinter /></button>
-                  <button onClick={() => onDeleteOrder(order.id)} className="action-button delete-button"><FiTrash /></button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="order-grid">
+        {filteredOrders.map(order => (
+          <OrderCard
+            key={order.id}
+            order={order}
+            menuItems={menuItems}
+            onOpenViewOrderModal={onOpenViewOrderModal}
+            onPrint={handlePrint}
+            onDelete={onDeleteOrder}
+          />
+        ))}
       </div>
     </div>
   );
