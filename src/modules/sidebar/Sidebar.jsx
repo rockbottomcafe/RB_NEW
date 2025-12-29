@@ -2,11 +2,12 @@
 import React from 'react';
 import './Sidebar.css';
 
-const Sidebar = ({ logo, activeTab, setActiveTab }) => {
+const Sidebar = ({ activeTab, setActiveTab, appSettings }) => {
   return (
     <div className="sidebar">
-      <div className="sidebar-logo">
-        {logo ? <img src={logo} alt="Logo" className="sidebar-logo-img" /> : 'N'}
+      <div className="sidebar-header">
+        {appSettings.logo && <img src={appSettings.logo} alt="Logo" className="sidebar-logo" />}
+        <span className="sidebar-title">Rock Bottom</span>
       </div>
       <ul className="sidebar-menu">
         <li className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => setActiveTab('dashboard')}>Dashboard</li>

@@ -3,13 +3,14 @@ import React from 'react';
 import './OrderItem.css';
 
 const OrderItem = ({ item, onUpdateOrder }) => {
-
     const handleIncrease = () => {
         onUpdateOrder(item.name, item.quantity + 1);
     };
 
     const handleDecrease = () => {
-        onUpdateOrder(item.name, item.quantity - 1);
+        if (item.quantity > 0) {
+            onUpdateOrder(item.name, item.quantity - 1);
+        }
     };
 
     const handleRemove = () => {
@@ -18,25 +19,24 @@ const OrderItem = ({ item, onUpdateOrder }) => {
 
     if (item.isMissing) {
         return (
-            <div className="order-item missing-item">
-                <span>{item.name} (Removed)</span>
-                <button onClick={handleRemove} className="remove-item-btn">×</button>
+            <div className="order-item item-missing">
+                <p>{item.name} (Not on menu)</p>
             </div>
         )
     }
 
     return (
         <div className="order-item">
-            <div className="item-info">
-                <span className="item-name">{item.name}</span>
-                <span className="item-price">₹{(item.price * item.quantity).toFixed(2)}</span>
+            <div className="item-details">
+                <p className="item-name">{item.name}</p>
+                <p className="item-price">₹{item.price.toFixed(2)}</p>
             </div>
-            <div className="item-controls">
-                <button onClick={handleDecrease}>-</button>
-                <span>{item.quantity}</span>
-                <button onClick={handleIncrease}>+</button>
-                <button onClick={handleRemove} className="remove-item-btn">🗑️</button>
+            <div className="item-quantity">
+                <button onClick={handleDecrease} className="quantity-control">-</button>
+                <span className="quantity-display">{item.quantity}</span>
+                <button onClick={handleIncrease} className="quantity-control">+</button>
             </div>
+            <button onClick={handleRemove} className="remove-item">🗑️</button>
         </div>
     );
 };

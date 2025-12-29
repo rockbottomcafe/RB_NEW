@@ -1,0 +1,153 @@
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.payment-modal {
+    background: var(--background-color);
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+    width: 90%;
+    max-width: 420px; /* Increased width to accommodate split payments */
+    text-align: center;
+    border: 1px solid var(--border-color);
+}
+
+.payment-modal h2 {
+    margin-top: 0;
+    margin-bottom: 20px;
+    color: var(--text-color-primary);
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.total-amount-display {
+    margin-bottom: 25px;
+    font-size: 18px;
+    color: var(--text-color-secondary);
+    display: flex;
+    justify-content: space-between;
+    padding: 15px;
+    background-color: var(--background-color-secondary);
+    border-radius: 8px;
+}
+
+.total-amount-display .amount {
+    font-weight: bold;
+    color: var(--primary-color);
+    font-size: 20px;
+}
+
+.payment-methods {
+    display: flex;
+    justify-content: center;
+    gap: 10px; /* Reduced gap to fit the new button */
+    margin-bottom: 30px;
+}
+
+.method-button {
+    padding: 12px 18px; /* Adjusted padding */
+    font-size: 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid var(--border-color);
+    background-color: transparent;
+    color: var(--text-color-primary);
+    transition: all 0.2s ease;
+}
+
+.method-button.active {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.method-button:hover:not(.active) {
+    background-color: var(--background-color-secondary);
+}
+
+/* New styles for split payment section */
+.split-payment-section {
+    margin-top: 20px;
+    text-align: left;
+    border-top: 1px solid var(--border-color);
+    padding-top: 20px;
+}
+
+.split-payment-section h4 {
+    text-align: center;
+    margin-bottom: 15px;
+    color: var(--text-color-primary);
+}
+
+.split-input-group {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.split-input-group label {
+    font-weight: 500;
+    color: var(--text-color-secondary);
+}
+
+.split-input-group input {
+    width: 150px;
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    background-color: var(--background-color-secondary);
+    color: var(--text-color-primary);
+    text-align: right;
+}
+
+.remaining-amount {
+    margin-top: 15px;
+    text-align: right;
+    font-weight: bold;
+    color: var(--error-color);
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 30px; /* Added margin-top */
+}
+
+.close-btn, .settle-btn {
+    padding: 12px 25px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+}
+
+.close-btn {
+    background-color: var(--secondary-color);
+    color: var(--text-color-primary);
+}
+
+.close-btn:hover {
+    background-color: #e0e0e0;
+}
+
+.settle-btn {
+    background-color: var(--success-color);
+    color: white;
+}
+
+.settle-btn:hover {
+    background-color: #218838;
+}

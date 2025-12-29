@@ -1,0 +1,72 @@
+
+.order-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 5px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.item-details {
+    flex-grow: 1;
+}
+
+.item-details p {
+    margin: 0;
+}
+
+.item-name {
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.item-price {
+    font-size: 0.9em;
+    color: var(--text-secondary);
+}
+
+.item-quantity {
+    display: flex;
+    align-items: center;
+}
+
+.quantity-control {
+    background: none;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 1.2em;
+    line-height: 1;
+    transition: background-color 0.2s;
+}
+
+.quantity-control:hover {
+    background-color: var(--hover-color);
+}
+
+.quantity-display {
+    margin: 0 12px;
+    font-weight: 500;
+}
+
+.remove-item {
+    background: none;
+    border: none;
+    color: var(--error-color);
+    cursor: pointer;
+    font-size: 1.4em;
+    padding: 0 5px;
+}
+
+.remove-item:hover {
+    color: #c82333; /* Darker red */
+}
+
+.item-missing {
+    font-style: italic;
+    color: var(--text-secondary);
+    opacity: 0.7;
+}

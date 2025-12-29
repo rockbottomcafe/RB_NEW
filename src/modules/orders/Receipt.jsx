@@ -3,76 +3,63 @@ import React from 'react';
 import './Receipt.css';
 
 const Receipt = ({ order, menuItems, appSettings }) => {
-
-  const getGroupedItems = () => {
-    if (!order) return [];
-    const itemCounts = order.items.reduce((acc, itemName) => {
-      acc[itemName] = (acc[itemName] || 0) + 1;
-      return acc;
+    const groupedItems = order.items.reduce((acc, item) => {
+        acc[item] = (acc[item] || 0) + 1;
+        return acc;
     }, {});
 
-    return Object.keys(itemCounts).map(itemName => {
-      const itemDetails = menuItems.find(mi => mi.name === itemName);
-      return {
-        name: itemName,
-        quantity: itemCounts[itemName],
-        price: itemDetails ? itemDetails.price : 0,
-      };
-    });
-  };
-
-  const getOrderTotal = () => {
-    if (!order) return 0;
-    return order.items.reduce((total, itemName) => {
-      const item = menuItems.find(mi => mi.name === itemName);
-      return total + (item ? item.price : 0);
+    const orderTotal = Object.entries(groupedItems).reduce((total, [itemName, quantity]) => {
+        const menuItem = menuItems.find(mi => mi.name === itemName);
+        return total + (menuItem ? menuItem.price * quantity : 0);
     }, 0);
-  };
 
-  const groupedItems = getGroupedItems();
-  const subtotal = getOrderTotal();
-  const tax = subtotal * (parseFloat(appSettings.taxRate) / 100);
-  const total = subtotal + tax;
+    return (
+        <div className="receipt-container">
+            <div className="receipt-header">
+                <h2>{appSettings.invoiceHeader}</h2>
+                <p>Date: {new Date(order.date).toLocaleString()}</p>
+                <p>Table: {order.table}</p>
+                <p>Order ID: {order.id}</p>
+            </div>
 
-  return (
-    <div className="receipt">
-        <div className="receipt-header">
-            <h1>{appSettings.invoiceHeader}</h1>
-            <p>Table: {order.table}</p>
-            <p>{new Date(order.date).toLocaleString()}</p>
-        </div>
-        <div className="receipt-body">
-            <table>
+            <table className="receipt-table">
                 <thead>
                     <tr>
-                        <th>Item</th>
-                        <th>Qty</th>
-                        <th>Price</th>
-                        <th>Total</th>
+                        <th className="col-item">Item</th>
+                        <th className="col-qty">Qty</th>
+                        <th className="col-price">Price</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {groupedItems.map(item => (
-                        <tr key={item.name}>
-                            <td>{item.name}</td>
-                            <td>{item.quantity}</td>
-                            <td>{appSettings.currencySymbol}{item.price.toFixed(2)}</td>
-                            <td>{appSettings.currencySymbol}{(item.price * item.quantity).toFixed(2)}</td>
-                        </tr>
-                    ))}
+                    {Object.entries(groupedItems).map(([itemName, quantity]) => {
+                        const menuItem = menuItems.find(mi => mi.name === itemName);
+                        return (
+                            <tr key={itemName}>
+                                <td>{itemName}</td>
+                                <td className="col-qty">{quantity}</td>
+                                <td className="col-price">{appSettings.currencySymbol}{(menuItem.price * quantity).toFixed(2)}</td>
+                            </tr>
+                        );
+                    })}
                 </tbody>
             </table>
-        </div>
-        <div className="receipt-footer">
-            <div className="totals">
-                <p>Subtotal: <span>{appSettings.currencySymbol}{subtotal.toFixed(2)}</span></p>
-                <p>Tax ({appSettings.taxRate}%): <span>{appSettings.currencySymbol}{tax.toFixed(2)}</span></p>
-                <p className="total">Total: <span>{appSettings.currencySymbol}{total.toFixed(2)}</span></p>
+
+            <div className="receipt-total">
+                <div className="total-row">
+                    <span>Subtotal</span>
+                    <span>{appSettings.currencySymbol}{orderTotal.toFixed(2)}</span>
+                </div>
+                <div className="total-row final-total">
+                    <span>Total</span>
+                    <span>{appSettings.currencySymbol}{orderTotal.toFixed(2)}</span>
+                </div>
             </div>
-            <p className="thank-you">{appSettings.invoiceFooter}</p>
+
+            <div className="receipt-footer">
+                <p>{appSettings.invoiceFooter}</p>
+            </div>
         </div>
-    </div>
-  );
+    );
 };
 
 export default Receipt;
