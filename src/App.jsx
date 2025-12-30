@@ -2,15 +2,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
 import { db } from './firebase'; // assuming you have firebase configured in this file
-import Sidebar from './components/sidebar/Sidebar';
+import Sidebar from './modules/sidebar/Sidebar';
 import Dashboard from './modules/dashboard/Dashboard';
 import FloorPlan from './modules/floorplan/FloorPlan';
 import CurrentOrder from './modules/orders/CurrentOrder';
 import Menu from './modules/menu/Menu';
-import TableSetup from './modules/tables/TableSetup';
+import TableSetup from './modules/tablesetup/TableSetup';
 import Orders from './modules/orders/Orders';
 import Settings from './modules/settings/Settings';
-import AddItemModal from './components/modals/AddItemModal';
+import AddItemModal from './modules/menu/AddItemModal';
 import AddTableModal from './components/modals/AddTableModal';
 import EditTableModal from './components/modals/EditTableModal';
 import ViewOrderModal from './components/modals/ViewOrderModal';
