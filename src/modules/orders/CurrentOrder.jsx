@@ -1,137 +1,119 @@
 
 import React, { useState, useMemo } from 'react';
 import './CurrentOrder.css';
-import '../menu/MenuList.css';
 
-const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, onUpdateOrderItem, onUpdateOrderDiscount, onClearOrder, onSettlePayment, onPlaceOrder, onPrintBill, onAddMiscCharge, onRemoveOrderItem, appSettings }) => {
-    const [searchTerm, setSearchTerm] = useState('');
-    const [activeCategory, setActiveCategory] = useState('All');
+const CurrentOrder = ({
+  order,
+  menuItems,
+  onAddItemToOrder,
+  onBackToFloorPlan,
+  onUpdateOrderItem,
+  onUpdateOrderDiscount,
+  onClearOrder,
+  onSettlePayment,
+  onPlaceOrder,
+  onPrintBill,
+  onAddMiscCharge,
+  onRemoveOrderItem,
+  appSettings,
+}) => {
+  const [discount, setDiscount] = useState(order.discount || 0);
+  const [miscCharges, setMiscCharges] = useState(order.miscCharges || 0);
+  const [miscChargeNotes, setMiscChargeNotes] = useState(order.miscChargeNotes || '');
+  const [searchTerm, setSearchTerm] = useState('');
 
-    const categories = useMemo(() => ['All', ...new Set(menuItems.map(item => item.category))], [menuItems]);
+  const subtotal = useMemo(() => 
+    order.items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    [order.items]
+  );
 
-    const filteredMenuItems = useMemo(() => {
-        return menuItems.filter(item => {
-            const matchesCategory = activeCategory === 'All' || item.category === activeCategory;
-            const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
-            return matchesCategory && matchesSearch;
-        });
-    }, [menuItems, searchTerm, activeCategory]);
+  const total = subtotal - discount + miscCharges;
 
-    if (!order) {
-        return <div className="current-order-container">No order selected.</div>;
-    }
+  const handleDiscountChange = (e) => {
+    const newDiscount = parseFloat(e.target.value) || 0;
+    setDiscount(newDiscount);
+    onUpdateOrderDiscount(order.id, newDiscount);
+  };
 
-    const orderSubtotal = order.items.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    const orderTotal = orderSubtotal - order.discount + (order.miscCharges || 0);
+  const filteredMenuItems = menuItems.filter(item => 
+    item.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
-    const timeSincePlaced = order.date ? Math.floor((new Date() - new Date(order.date)) / 60000) : null;
-    const isPlaced = order.status === 'Placed' || order.status === 'Billed';
-
-    return (
-        <div className="current-order-container">
-            <div className="menu-side">
-                <div className="menu-search-bar">
-                    <input
-                        type="text"
-                        placeholder="Search menu..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-                <div className="menu-category-tabs">
-                    {categories.map(category => (
-                        <button
-                            key={category}
-                            className={`category-tab ${activeCategory === category ? 'active' : ''}`}
-                            onClick={() => setActiveCategory(category)}
-                        >
-                            {category}
-                        </button>
-                    ))}
-                </div>
-                <div className="menu-list-container">
-                    {filteredMenuItems.map(item => (
-                        <div key={item.id} className="menu-list-item">
-                            <div>
-                                <div className="menu-item-name">{item.name} {item.isVeg ? <span className="veg-indicator"></span> : <span className="non-veg-indicator"></span>}</div>
-                                <div className="menu-item-price">{appSettings.currencySymbol}{item.price.toFixed(2)}</div>
-                            </div>
-                            <button className="add-item-button" onClick={() => onAddItemToOrder(order.id, item)}>Add</button>
-                        </div>
-                    ))}
-                </div>
-            </div>
-
-            <div className="order-details-side">
-                <div className="order-header">
-                    <button className="back-button" onClick={onBackToFloorPlan}>&larr;</button>
-                    <h2>Table {order.table}</h2>
-                    <div className={`order-status-chip ${order.status.toLowerCase()}`}>
-                        {order.status === 'Pending' ? 'Not Yet Placed' : order.status}
-                        {timeSincePlaced !== null && ` (${timeSincePlaced} min)`}
-                    </div>
-                </div>
-                <div className="order-id-chip">Order ID: {order.id}</div>
-                
-                <div className="order-items-list">
-                    {order.items.length === 0 ? (
-                        <p className="empty-order-message">No items added yet. Click on the menu to add items.</p>
-                    ) : (
-                        order.items.map(item => (
-                            <div key={item.id} className="order-item">
-                                <div className="item-info">
-                                    <span className="item-name">{item.name}</span>
-                                    <span className="item-price">{appSettings.currencySymbol}{item.price.toFixed(2)}</span>
-                                </div>
-                                <div className="item-actions">
-                                    <div className="quantity-control">
-                                        <button onClick={() => onUpdateOrderItem(order.id, item.id, item.quantity - 1)} disabled={item.quantity <= 1}>-</button>
-                                        <span>{item.quantity}</span>
-                                        <button onClick={() => onUpdateOrderItem(order.id, item.id, item.quantity + 1)}>+</button>
-                                    </div>
-                                    <span className="item-total">{appSettings.currencySymbol}{(item.price * item.quantity).toFixed(2)}</span>
-                                    <button className="remove-item-button" onClick={() => onRemoveOrderItem(order.id, item.id)}>&times;</button>
-                                </div>
-                            </div>
-                        ))
-                    )}
-                </div>
-
-                <div className="order-summary">
-                    <div className="summary-row">
-                        <span>Subtotal</span>
-                        <span>{appSettings.currencySymbol}{orderSubtotal.toFixed(2)}</span>
-                    </div>
-                    <div className="summary-row discount-row">
-                        <span>Discount</span>
-                        <div className="discount-input">
-                            <span>{appSettings.currencySymbol}</span>
-                            <input type="number" value={order.discount} onChange={(e) => onUpdateOrderDiscount(order.id, parseFloat(e.target.value) || 0)} />
-                        </div>
-                    </div>
-                    {order.miscCharges > 0 && (
-                         <div className="summary-row">
-                            <span>{order.miscChargeNotes || 'MISC Charges'}</span>
-                            <span>{appSettings.currencySymbol}{order.miscCharges.toFixed(2)}</span>
-                        </div>
-                    )}
-                    <div className="summary-row total-row">
-                        <span>Total</span>
-                        <span>{appSettings.currencySymbol}{orderTotal.toFixed(2)}</span>
-                    </div>
-                </div>
-                <div className="order-actions">
-                    <button className="action-button secondary" onClick={() => onAddMiscCharge(order)} disabled={!isPlaced}>Add MISC Charges</button>
-                    <button className="action-button primary" onClick={() => onPlaceOrder(order.id)} disabled={order.items.length === 0 || isPlaced}>
-                        Place Order
-                    </button>
-                    <button className="action-button secondary" onClick={() => onPrintBill(order.id)} disabled={!isPlaced}>Print Bill</button>
-                    <button className="action-button success" onClick={() => onSettlePayment(order)} disabled={!isPlaced}>Settle Payment</button>
-                    <button className="action-button danger" onClick={() => onClearOrder(order)}>Clear Order</button>
-                </div>
-            </div>
+  return (
+    <div className="current-order-page">
+      <div className="menu-section">
+        <div className="menu-header">
+          <h2>Menu</h2>
+          <input 
+            type="text" 
+            placeholder="Search menu..." 
+            className="menu-search" 
+            value={searchTerm} 
+            onChange={(e) => setSearchTerm(e.target.value)} 
+          />
         </div>
-    );
+        <div className="menu-list">
+          {filteredMenuItems.map(item => (
+            <div key={item.id} className="menu-item-card">
+              <span>{item.name} - {appSettings.currencySymbol}{item.price.toFixed(2)}</span>
+              <button onClick={() => onAddItemToOrder(order.id, item)}>Add</button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="order-section">
+        <div className="order-header">
+          <button className="back-button" onClick={onBackToFloorPlan}>&larr;</button>
+          <h1>Table {order.table}</h1>
+          <span className={`order-status ${order.status.toLowerCase()}`}>{order.status}</span>
+        </div>
+
+        <div className="order-id">Order ID: {order.id}</div>
+
+        <div className="order-items-list">
+          {order.items.map(item => (
+            <div key={item.id} className="order-item-card">
+              <div className="item-info">
+                <span>{item.name}</span>
+                <span>{appSettings.currencySymbol}{item.price.toFixed(2)}</span>
+              </div>
+              <div className="item-controls">
+                <button onClick={() => onUpdateOrderItem(order.id, item.id, item.quantity - 1)} disabled={item.quantity <= 1}>-</button>
+                <span>{item.quantity}</span>
+                <button onClick={() => onUpdateOrderItem(order.id, item.id, item.quantity + 1)}>+</button>
+                <span className="item-total">{appSettings.currencySymbol}{(item.price * item.quantity).toFixed(2)}</span>
+                <button className="remove-item" onClick={() => onRemoveOrderItem(order.id, item.id)}>x</button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="order-summary">
+          <div className="summary-row">
+            <span>Subtotal</span>
+            <span>{appSettings.currencySymbol}{subtotal.toFixed(2)}</span>
+          </div>
+          <div className="summary-row">
+            <span>Discount</span>
+            <input type="number" value={discount} onChange={handleDiscountChange} className="discount-input" />
+          </div>
+          <div className="summary-row">
+            <span>Total</span>
+            <span>{appSettings.currencySymbol}{total.toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div className="order-actions">
+            <button className="secondary-button" onClick={() => onAddMiscCharge(order)}>Add MISC Charges</button>
+        </div>
+        
+        <div className="order-footer">
+          <button className="primary-button" onClick={() => onPlaceOrder(order.id)} disabled={order.status !== 'Pending'}>Place Order</button>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export default CurrentOrder;

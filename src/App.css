@@ -15,56 +15,16 @@
   --hover-color: #f0f0f0;
 }
 
-.app {
+.app-container {
   display: flex;
   height: 100vh;
   background-color: var(--background-primary);
-  color: var(--text-primary);
 }
 
-.app-content {
+.main-content {
   flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 20px;
-  height: var(--header-height);
-  background-color: var(--background-secondary);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-}
-
-.header-logo {
-  height: 35px;
-  margin-right: 15px;
-}
-
-.header-title {
-  font-size: 1.2em;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.time-display {
-  font-size: 1.1em;
-  font-weight: 500;
-  color: var(--primary-color);
-}
-
-.app-main {
-  flex-grow: 1;
-  overflow-y: auto;
   padding: 20px;
+  overflow: auto;
 }
 
 /* Basic button style */

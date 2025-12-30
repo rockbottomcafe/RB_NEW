@@ -14,6 +14,7 @@ const Dashboard = ({
   totalDiscount,
   liveOrders,
   mostOrderedItems,
+  appSettings
 }) => {
 
   const orderTypeData = [
@@ -27,14 +28,14 @@ const Dashboard = ({
     <div className="dashboard">
       <div className="dashboard-header">Dashboard</div>
       <div className="dashboard-grid">
-        <div className="dashboard-card">Total Sales<br/>₹{totalSales.toFixed(2)}</div>
+        <div className="dashboard-card">Total Sales<br/>{appSettings.currencySymbol}{totalSales.toFixed(2)}</div>
         <div className="dashboard-card">Total Invoice<br/>{totalInvoice}</div>
-        <div className="dashboard-card">Dine In Sales<br/>₹{dineInSales.toFixed(2)}</div>
-        <div className="dashboard-card">UPI Payment Sales<br/>₹{upiSales.toFixed(2)}</div>
-        <div className="dashboard-card">Cash Payment Sales<br/>₹{cashSales.toFixed(2)}</div>
-        <div className="dashboard-card">Card Payment Sales<br/>₹{cardSales.toFixed(2)}</div>
+        <div className="dashboard-card">Dine In Sales<br/>{appSettings.currencySymbol}{dineInSales.toFixed(2)}</div>
+        <div className="dashboard-card">UPI Payment Sales<br/>{appSettings.currencySymbol}{upiSales.toFixed(2)}</div>
+        <div className="dashboard-card">Cash Payment Sales<br/>{appSettings.currencySymbol}{cashSales.toFixed(2)}</div>
+        <div className="dashboard-card">Card Payment Sales<br/>{appSettings.currencySymbol}{cardSales.toFixed(2)}</div>
         <div className="dashboard-card primary">Active Table<br/>{activeTables}</div>
-        <div className="dashboard-card primary">Total Given Discount<br/>₹{totalDiscount.toFixed(2)}</div>
+        <div className="dashboard-card primary">Total Given Discount<br/>{appSettings.currencySymbol}{totalDiscount.toFixed(2)}</div>
         <div className="dashboard-card primary">Live Total No. of Orders<br/>{liveOrders}</div>
       </div>
       <div className="dashboard-charts">

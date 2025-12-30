@@ -40,10 +40,12 @@ const Menu = ({ menuItems, onOpenAddItemModal, onEditItem, onDeleteItem, onBulkA
         <h1>Menu Items</h1>
         <div className="header-actions">
           <input type="text" placeholder="Search menu items..." className="search-bar" />
-          <input type="file" ref={fileInputRef} onChange={handleFileChange} style={{ display: 'none' }} accept=".xlsx, .xls" />
-          <button className="action-button" onClick={handleBulkUpload}><span>&#8679;</span> Bulk Upload</button>
-          <button className="action-button" onClick={handleExport}><span>&#8681;</span> Export</button>
-          <button className="action-button primary" onClick={onOpenAddItemModal}><span>+</span> Add Item</button>
+          <div className="header-buttons">
+            <input type="file" ref={fileInputRef} onChange={handleFileChange} style={{ display: 'none' }} accept=".xlsx, .xls" />
+            <button className="action-button" onClick={handleBulkUpload}><span>&#8679;</span> Bulk Upload</button>
+            <button className="action-button" onClick={handleExport}><span>&#8681;</span> Export</button>
+            <button className="action-button primary" onClick={onOpenAddItemModal}><span>+</span> Add Item</button>
+          </div>
         </div>
       </div>
       <table className="menu-items-table">
