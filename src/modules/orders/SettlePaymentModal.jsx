@@ -1,76 +1,58 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import './SettlePaymentModal.css';
 
-const SettlePaymentModal = ({ orderTotal, onClose, onConfirmSettle }) => {
-    const [paymentMethod, setPaymentMethod] = useState('Cash');
-    const [cashReceived, setCashReceived] = useState('');
-    const [change, setChange] = useState(0);
+const SettlePaymentModal = ({ order, onSettle, onClose, appSettings }) => {
+    if (!order) return null;
 
-    const handleCashChange = (e) => {
-        const value = e.target.value;
-        setCashReceived(value);
-        if (paymentMethod === 'Cash' && parseFloat(value) >= orderTotal) {
-            setChange(parseFloat(value) - orderTotal);
-        } else {
-            setChange(0);
-        }
-    };
+    const subtotal = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const total = subtotal - (order.discount || 0);
 
-    const handleSettle = () => {
-        onConfirmSettle({ method: paymentMethod, amount: orderTotal });
+    const handlePayment = (method) => {
+        onSettle(order, method);
+        onClose();
     };
 
     return (
-        <div className="modal-overlay">
-            <div className="modal-content settle-payment-modal">
-                <h2>Settle Payment</h2>
-                <div className="order-total">
-                    <span>Total:</span>
-                    <span>₹{orderTotal.toFixed(2)}</span>
+        <div className="spm-modal-overlay">
+            <div className="spm-modal">
+                <div className="spm-modal-header">
+                    <h2>Settle Payment for Table {order.table}</h2>
+                    <button onClick={onClose} className="spm-close-button">&times;</button>
                 </div>
-                <div className="payment-methods">
-                    <button 
-                        className={`method-button ${paymentMethod === 'Cash' ? 'active' : ''}`}
-                        onClick={() => setPaymentMethod('Cash')}
-                    >
-                        Cash
-                    </button>
-                    <button 
-                        className={`method-button ${paymentMethod === 'Card' ? 'active' : ''}`}
-                        onClick={() => setPaymentMethod('Card')}
-                    >
-                        Card
-                    </button>
-                    <button 
-                        className={`method-button ${paymentMethod === 'UPI' ? 'active' : ''}`}
-                        onClick={() => setPaymentMethod('UPI')}
-                    >
-                        UPI
-                    </button>
-                </div>
-                {paymentMethod === 'Cash' && (
-                    <div className="cash-details">
-                        <div className="input-group">
-                            <label>Cash Received:</label>
-                            <input 
-                                type="number" 
-                                value={cashReceived}
-                                onChange={handleCashChange} 
-                                placeholder="Enter amount"
-                            />
+                <div className="spm-modal-body">
+                    <div className="spm-order-summary">
+                        <h3>Order Summary</h3>
+                        <div className="spm-summary-item">
+                            <span>Subtotal</span>
+                            <span>{appSettings.currencySymbol}{subtotal.toFixed(2)}</span>
                         </div>
-                        {change > 0 && (
-                            <div className="change-display">
-                                <span>Change:</span>
-                                <span>₹{change.toFixed(2)}</span>
-                            </div>
-                        )}
+                        <div className="spm-summary-item">
+                            <span>Discount</span>
+                            <span>-{appSettings.currencySymbol}{(order.discount || 0).toFixed(2)}</span>
+                        </div>
+                        <div className="spm-summary-item total">
+                            <span>Total</span>
+                            <span>{appSettings.currencySymbol}{total.toFixed(2)}</span>
+                        </div>
                     </div>
-                )}
-                <div className="modal-actions">
-                    <button className="action-button secondary" onClick={onClose}>Cancel</button>
-                    <button className="action-button primary" onClick={handleSettle}>Settle</button>
+                    <div className="spm-payment-options">
+                        <h3>Choose Payment Method</h3>
+                        <div className="spm-payment-buttons">
+                            <button onClick={() => handlePayment('Cash')} className="spm-payment-button cash">
+                                Cash
+                            </button>
+                            <button onClick={() => handlePayment('Card')} className="spm-payment-button card">
+                                Card
+                            </button>
+                            <button onClick={() => handlePayment('UPI')} className="spm-payment-button upi">
+                                UPI
+                            </button>
+                            <button onClick={() => handlePayment('Split')} className="spm-payment-button split">
+                                Split
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

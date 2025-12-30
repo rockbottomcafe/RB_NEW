@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import Sidebar from './modules/sidebar/Sidebar';
@@ -15,7 +15,10 @@ import AddEditTableModal from './modules/tablesetup/AddEditTableModal';
 import OrderDetailModal from './modules/orders/OrderDetailModal';
 import ConfirmDialog from './components/dialog/ConfirmDialog';
 import BulkAddModal from './modules/menu/BulkAddModal';
+import SettlePaymentModal from './modules/orders/SettlePaymentModal';
+import Receipt from './modules/orders/Receipt';
 import PrintProvider from './components/print/PrintProvider';
+import { useReactToPrint } from 'react-to-print';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import './App.css';
@@ -35,6 +38,10 @@ function App() {
     const [isBulkAddModalOpen, setBulkAddModalOpen] = useState(false);
     const [appSettings, setAppSettings] = useState({ currencySymbol: '₹', printKot: true, logo: '' });
     const [isRearrangeMode, setIsRearrangeMode] = useState(false);
+    const [isSettlePaymentModalOpen, setSettlePaymentModalOpen] = useState(false);
+    const [settlingOrder, setSettlingOrder] = useState(null);
+
+    const receiptRef = useRef();
 
     useEffect(() => {
         const unsubscribeTables = onSnapshot(collection(db, "tables"), (snapshot) => {
@@ -213,40 +220,55 @@ function App() {
 
     const handleClearOrder = (order) => {
         setConfirmDialogProps({
-            message: 'Are you sure you want to clear the entire order for this table?',
-            onConfirm: () => {
-                // Optimistic UI update: Immediately navigate back to the floor plan.
-                setSelectedTable(null);
-                toast.success(`Order for Table ${order.table} has been cleared.`);
-
-                // Background database update.
-                const orderRef = doc(db, "orders", order.id);
-                updateDoc(orderRef, { status: 'Cancelled', items: [] }).catch(error => {
-                    console.error("Error clearing order in background: ", error);
-                    // Optionally, inform the user that the background sync failed.
-                    toast.error(`Failed to sync cleared order for Table ${order.table}.`);
-                });
+            message: `Are you sure you want to clear the entire order for Table ${order.table}? This action cannot be undone.`,
+            onConfirm: async () => {
+                try {
+                    const orderRef = doc(db, "orders", order.id);
+                    await updateDoc(orderRef, { status: 'Cancelled', items: [] });
+    
+                    const tableToUpdate = tables.find(t => t.number === order.table);
+                    if (tableToUpdate) {
+                        const tableRef = doc(db, "tables", tableToUpdate.id);
+                        await updateDoc(tableRef, { status: 'Available' });
+                    }
+    
+                    toast.success(`Order for Table ${order.table} has been cleared.`);
+                    setSelectedTable(null); 
+                    setActiveTab('dine-in'); 
+                } catch (error) {
+                    console.error("Error clearing order: ", error);
+                    toast.error("Failed to clear order. Please try again.");
+                }
             }
         });
         setConfirmDialogOpen(true);
     };
 
     const handleSettlePayment = (order) => {
-        setConfirmDialogProps({
-            message: 'Confirm that the payment has been settled.',
-            onConfirm: async () => {
-                try {
-                    const orderRef = doc(db, "orders", order.id);
-                    await updateDoc(orderRef, { status: 'Settled' });
-                    toast.success(`Table ${order.table} has been settled.`);
-                    setSelectedTable(null);
-                } catch (error) {
-                    console.error("Error settling payment: ", error);
-                    toast.error("Failed to settle payment. Please try again.");
-                }
+        setSettlingOrder(order);
+        setSettlePaymentModalOpen(true);
+    };
+
+    const handleConfirmSettlePayment = async (order, paymentMethod) => {
+        try {
+            const orderRef = doc(db, "orders", order.id);
+            await updateDoc(orderRef, { status: 'Settled', paymentMethod });
+
+            const tableToUpdate = tables.find(t => t.number === order.table);
+            if (tableToUpdate) {
+                const tableRef = doc(db, "tables", tableToUpdate.id);
+                await updateDoc(tableRef, { status: 'Available' });
             }
-        });
-        setConfirmDialogOpen(true);
+
+            toast.success(`Table ${order.table} has been settled with ${paymentMethod}.`);
+            setSettlePaymentModalOpen(false);
+            setSettlingOrder(null);
+            setSelectedTable(null);
+            setActiveTab('dine-in');
+        } catch (error) {
+            console.error("Error settling payment: ", error);
+            toast.error("Failed to settle payment. Please try again.");
+        }
     };
     
     const handlePlaceOrder = async (orderId) => {
@@ -255,11 +277,17 @@ function App() {
         toast.success('Order has been placed!');
     };
     
-    const handlePrintBill = async (orderId) => {
-        const orderRef = doc(db, "orders", orderId);
-        await updateDoc(orderRef, { status: 'Billed' });
-        toast.info('Bill has been printed.');
-    };
+    const handlePrintBill = useReactToPrint({
+        content: () => receiptRef.current,
+        onAfterPrint: async () => {
+            const orderId = viewingOrder ? viewingOrder.id : getActiveOrderForTable(selectedTable)?.id;
+            if (orderId) {
+                const orderRef = doc(db, "orders", orderId);
+                await updateDoc(orderRef, { status: 'Billed' });
+                toast.info('Bill has been printed.');
+            }
+        },
+    });
 
     const handleAddOrUpdateMiscCharge = async (order) => {
         if (!order || !order.date) {
@@ -365,7 +393,7 @@ function App() {
                 onClearOrder={handleClearOrder}
                 onSettlePayment={handleSettlePayment}
                 onPlaceOrder={handlePlaceOrder}
-                onPrintBill={handlePrintBill}
+                onPrintBill={() => handlePrintBill(currentOrder)}
                 onAddOrUpdateMiscCharge={handleAddOrUpdateMiscCharge}
                 onRemoveOrderItem={handleRemoveOrderItem}
                 onUpdateOrderItemPrice={handleUpdateOrderItemPrice}
@@ -406,6 +434,10 @@ function App() {
                 {viewingOrder && <OrderDetailModal order={viewingOrder} onClose={() => setViewingOrder(null)} menuItems={menuItems} appSettings={appSettings} />}
                 {isConfirmDialogOpen && <ConfirmDialog {...confirmDialogProps} onClose={() => setConfirmDialogOpen(false)} />}
                 {isBulkAddModalOpen && <BulkAddModal onClose={() => setBulkAddModalOpen(false)} onBulkAdd={handleBulkAdd} />}
+                {isSettlePaymentModalOpen && <SettlePaymentModal order={settlingOrder} onSettle={handleConfirmSettlePayment} onClose={() => setSettlePaymentModalOpen(false)} appSettings={appSettings} />}
+                <div style={{ display: 'none' }}>
+                  <Receipt ref={receiptRef} order={viewingOrder || getActiveOrderForTable(selectedTable)} appSettings={appSettings} />
+                </div>
                 <ToastContainer position="bottom-right" autoClose={3000} hideProgressBar={false} />
             </div>
         </PrintProvider>

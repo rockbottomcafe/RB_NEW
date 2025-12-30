@@ -1,102 +1,89 @@
 
 .receipt-container {
+    width: 302px; /* Approx 80mm */
+    padding: 15px;
     font-family: 'monospace';
-    width: 302px; /* 80mm */
-    padding: 10px;
     color: #000;
-    background-color: #fff;
+    background: #fff;
 }
 
 .receipt-header {
     text-align: center;
+    margin-bottom: 15px;
+}
+
+.receipt-logo {
+    max-width: 100px;
     margin-bottom: 10px;
 }
 
-.receipt-header h2 {
+.receipt-header h1 {
     margin: 0;
-    font-size: 16px;
+    font-size: 1.4rem;
 }
 
 .receipt-header p {
     margin: 2px 0;
-    font-size: 12px;
+    font-size: 0.8rem;
 }
 
 .receipt-info {
-    margin-bottom: 10px;
-    font-size: 12px;
+    margin-bottom: 15px;
+    font-size: 0.8rem;
+    border-top: 1px dashed #000;
+    border-bottom: 1px dashed #000;
+    padding: 10px 0;
 }
 
 .receipt-info p {
-    margin: 2px 0;
+    margin: 3px 0;
 }
 
-.receipt-table {
+.receipt-items {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12px;
+    margin-bottom: 15px;
 }
 
-.receipt-table th,
-.receipt-table td {
-    padding: 4px 0;
+.receipt-items th, .receipt-items td {
+    padding: 5px 0;
+    font-size: 0.8rem;
     text-align: left;
 }
 
-.receipt-table .col-item {
-    width: 50%;
+.receipt-items th {
+    border-bottom: 1px solid #000;
 }
 
-.receipt-table .col-qty {
-    width: 15%;
+.receipt-items td:nth-child(2), .receipt-items th:nth-child(2) {
     text-align: center;
 }
 
-.receipt-table .col-price {
-    width: 35%;
+.receipt-items td:last-child, .receipt-items th:last-child {
     text-align: right;
 }
 
-.receipt-table thead tr {
+.receipt-summary {
+    margin-top: 15px;
     border-top: 1px dashed #000;
-    border-bottom: 1px dashed #000;
+    padding-top: 10px;
 }
 
-.receipt-total {
-    margin-top: 10px;
-    border-top: 1px dashed #000;
-    padding-top: 5px;
-    font-size: 12px;
-}
-
-.total-row {
+.summary-row {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 2px;
+    font-size: 0.9rem;
+    margin-bottom: 5px;
 }
 
-.total-row.final-total {
+.summary-row.total {
     font-weight: bold;
-    font-size: 14px;
-    margin-top: 5px;
+    font-size: 1.1rem;
+    margin-top: 10px;
 }
 
 .receipt-footer {
+    margin-top: 20px;
     text-align: center;
-    margin-top: 15px;
-    font-size: 12px;
-}
-
-@media print {
-    body * {
-        visibility: hidden;
-    }
-    .receipt-container, .receipt-container * {
-        visibility: visible;
-    }
-    .receipt-container {
-        position: absolute;
-        left: 0;
-        top: 0;
-    }
+    font-size: 0.8rem;
 }
