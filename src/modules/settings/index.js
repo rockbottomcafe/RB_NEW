@@ -1,1 +1,3 @@
-// placeholder for settings components
+
+import Settings from './Settings';
+export default Settings;

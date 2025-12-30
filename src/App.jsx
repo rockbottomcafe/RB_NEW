@@ -16,7 +16,7 @@ import OrderDetailModal from './modules/orders/OrderDetailModal';
 import ConfirmDialog from './components/dialog/ConfirmDialog';
 import BulkAddModal from './modules/menu/BulkAddModal';
 import SettlePaymentModal from './modules/orders/SettlePaymentModal';
-import Receipt from './modules/orders/Receipt';
+import PrintableInvoice from './components/invoice/PrintableInvoice';
 import PrintProvider from './components/print/PrintProvider';
 import { useReactToPrint } from 'react-to-print';
 import { ToastContainer, toast } from 'react-toastify';
@@ -36,12 +36,18 @@ function App() {
     const [isConfirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [confirmDialogProps, setConfirmDialogProps] = useState({});
     const [isBulkAddModalOpen, setBulkAddModalOpen] = useState(false);
-    const [appSettings, setAppSettings] = useState({ currencySymbol: '₹', printKot: true, logo: '' });
+    const [appSettings, setAppSettings] = useState({ 
+        theme: 'light',
+        currencySymbol: '₹', 
+        logo: '', 
+        invoiceTemplate: '%logo%\n%invoiceTitle%\n%customerName%\n%date%\n%items%\n%subtotal%\n%discount%\n%total%\n%footer%',
+        notificationEmail: ''
+    });
     const [isRearrangeMode, setIsRearrangeMode] = useState(false);
     const [isSettlePaymentModalOpen, setSettlePaymentModalOpen] = useState(false);
     const [settlingOrder, setSettlingOrder] = useState(null);
 
-    const receiptRef = useRef();
+    const invoiceRef = useRef();
 
     useEffect(() => {
         const unsubscribeTables = onSnapshot(collection(db, "tables"), (snapshot) => {
@@ -61,7 +67,9 @@ function App() {
 
         const unsubscribeSettings = onSnapshot(doc(db, "settings", "appSettings"), (doc) => {
             if (doc.exists()) {
-                setAppSettings(doc.data());
+                const newSettings = { ...appSettings, ...doc.data() };
+                setAppSettings(newSettings);
+                applyTheme(newSettings.theme);
             }
         });
 
@@ -72,6 +80,10 @@ function App() {
             unsubscribeSettings();
         };
     }, []);
+
+    const applyTheme = (themeId) => {
+        document.documentElement.setAttribute('data-theme', themeId);
+    };
 
     const isOrderActive = useCallback((order) => {
         return order && !['Settled', 'Cancelled'].includes(order.status);
@@ -191,8 +203,6 @@ function App() {
 
     const handleCancelOrder = (order) => {
         if (!order.id) {
-            setLocalItems([]);
-            setDiscount(0);
             toast.info("Order has been cleared.");
             return;
         }
@@ -257,7 +267,7 @@ function App() {
         }
     };
     
-    const handlePrintBill = async (order) => {
+    const handlePrintBill = (order) => {
         if (order.status !== 'Placed' && order.status !== 'Billed') {
             toast.error('Please place the order before printing the bill.');
             return;
@@ -270,9 +280,9 @@ function App() {
             printBill();
         }
     }, [viewingOrder]);
-    
+
     const printBill = useReactToPrint({
-        content: () => receiptRef.current,
+        content: () => invoiceRef.current,
         onAfterPrint: async () => {
             if (viewingOrder) {
                 const orderRef = doc(db, "orders", viewingOrder.id);
@@ -298,6 +308,19 @@ function App() {
             onCancel: () => setConfirmDialogOpen(false)
         });
         setConfirmDialogOpen(true);
+    };
+
+    const handleSettingsChange = async (newSettings, save = true) => {
+        setAppSettings(newSettings);
+        if (save) {
+            await updateDoc(doc(db, "settings", "appSettings"), newSettings);
+        }
+    };
+
+    const handleThemeChange = (themeId) => {
+        const newSettings = { ...appSettings, theme: themeId };
+        setAppSettings(newSettings);
+        applyTheme(themeId);
     };
 
     const dashboardData = useMemo(() => {
@@ -377,7 +400,7 @@ function App() {
           case 'order-history':
             return <Orders orders={orders} menuItems={menuItems} onDeleteOrder={handleDeleteOrder} onOpenViewOrderModal={setViewingOrder} appSettings={appSettings}/>;
           case 'settings':
-            return <Settings settings={appSettings} onUpdateSettings={async (newSettings) => await updateDoc(doc(db, "settings", "appSettings"), newSettings)} />;
+                return <Settings appSettings={appSettings} onSettingsChange={handleSettingsChange} onThemeChange={handleThemeChange} />;
           default:
             return <Dashboard {...dashboardData} appSettings={appSettings} />;
         }
@@ -397,7 +420,7 @@ function App() {
                 {isBulkAddModalOpen && <BulkAddModal onClose={() => setBulkAddModalOpen(false)} onBulkAdd={handleBulkAdd} />}
                 {isSettlePaymentModalOpen && <SettlePaymentModal order={settlingOrder} onSettle={handleConfirmSettlePayment} onClose={() => setSettlePaymentModalOpen(false)} appSettings={appSettings} />}
                 <div style={{ display: 'none' }}>
-                  <Receipt ref={receiptRef} order={viewingOrder} appSettings={appSettings} />
+                  <PrintableInvoice ref={invoiceRef} order={viewingOrder} settings={appSettings} />
                 </div>
                 <ToastContainer position="bottom-right" autoClose={3000} hideProgressBar={false} />
             </div>

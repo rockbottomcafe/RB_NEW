@@ -108,9 +108,7 @@ const CurrentOrder = ({
     };
 
     const handleUpdateItemQuantity = (itemId, newQuantity) => {
-        if (newQuantity <= 0) {
-            handleRemoveItem(itemId);
-        } else {
+        if (newQuantity >= 0) {
             const updatedItems = localItems.map(i => 
                 i.id === itemId ? { ...i, quantity: newQuantity } : i
             );
