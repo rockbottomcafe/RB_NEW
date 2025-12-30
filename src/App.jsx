@@ -81,15 +81,7 @@ function App() {
         return orders.find(o => o.table === tableNumber && isOrderActive(o));
     }, [orders, isOrderActive]);
 
-
-    const handleNavigation = async (tab) => {
-        if (activeTab === 'dine-in' && selectedTable) {
-            const currentOrder = getActiveOrderForTable(selectedTable);
-            if (currentOrder && currentOrder.status === 'Pending') {
-                await deleteDoc(doc(db, "orders", currentOrder.id));
-                toast.info(`Order for Table ${selectedTable} was cleared.`);
-            }
-        }
+    const handleNavigation = (tab) => {
         setSelectedTable(null);
         setActiveTab(tab);
     };
@@ -110,7 +102,9 @@ function App() {
             onConfirm: async () => {
                 await deleteDoc(doc(db, "menuItems", itemId));
                 toast.success('Menu item deleted successfully!');
-            }
+                setConfirmDialogOpen(false);
+            },
+            onCancel: () => setConfirmDialogOpen(false)
         });
         setConfirmDialogOpen(true);
     };
@@ -125,7 +119,7 @@ function App() {
     const handleOpenAddItemModal = () => setAddItemModalOpen(true);
 
     const handleAddTable = async (table) => {
-        await addDoc(collection(db, "tables"), table);
+        await addDoc(collection(db, "tables"), { ...table, status: 'Available' });
         setAddEditTableModalOpen(false);
     };
 
@@ -143,7 +137,9 @@ function App() {
             onConfirm: async () => {
                 await deleteDoc(doc(db, "tables", tableId));
                 toast.success('Table deleted successfully!');
-            }
+                setConfirmDialogOpen(false);
+            },
+            onCancel: () => setConfirmDialogOpen(false)
         });
         setConfirmDialogOpen(true);
     };
@@ -158,73 +154,55 @@ function App() {
         setAddEditTableModalOpen(true);
     };
 
-    const handleTableSelect = async (tableNumber) => {
-        const existingOrder = getActiveOrderForTable(tableNumber);
-        if (!existingOrder) {
-            const newOrder = {
-                table: tableNumber,
-                items: [],
-                status: 'Pending',
-                date: null, 
-                discount: 0,
-            };
-            await addDoc(collection(db, "orders"), newOrder);
-        }
+    const handleTableSelect = (tableNumber) => {
         setSelectedTable(tableNumber);
         setActiveTab('dine-in');
     };
 
-    const handleBackToFloorPlan = async () => {
-        const currentOrder = getActiveOrderForTable(selectedTable);
-        if (currentOrder && currentOrder.status === 'Pending') {
-            await deleteDoc(doc(db, "orders", currentOrder.id));
-            toast.info(`Order for Table ${selectedTable} was cleared.`);
-        }
+    const handleBackToFloorPlan = () => {
         setSelectedTable(null);
     };
 
-    const handleAddItemToOrder = async (orderId, item) => {
-        const orderRef = doc(db, "orders", orderId);
-        const order = orders.find(o => o.id === orderId);
-        const existingItem = order.items.find(i => i.id === item.id);
-        
-        let newItems;
-        if (existingItem) {
-            newItems = order.items.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
-        } else {
-            newItems = [...order.items, { ...item, quantity: 1 }];
+    const handlePlaceOrder = async (order, items, discount) => {
+        const tableToUpdate = tables.find(t => t.number === order.table);
+    
+        const orderData = {
+            ...order,
+            items: items,
+            discount: discount,
+            status: 'Placed',
+            date: order.date || new Date().toISOString(),
+        };
+    
+        if (order.id) { 
+            const orderRef = doc(db, "orders", order.id);
+            await updateDoc(orderRef, orderData);
+            toast.success(`Order for Table ${order.table} has been updated!`);
+        } else { 
+            await addDoc(collection(db, "orders"), orderData);
+            toast.success(`Order for Table ${order.table} has been placed!`);
         }
-        await updateDoc(orderRef, { items: newItems });
-    };
-
-    const handleUpdateOrderItem = async (orderId, itemId, quantity) => {
-        if (quantity < 0) return;
     
-        const orderRef = doc(db, "orders", orderId);
-        const order = orders.find(o => o.id === orderId);
-        const newItems = order.items.map(i => i.id === itemId ? { ...i, quantity } : i);
-        await updateDoc(orderRef, { items: newItems });
-    };
-    
-    const handleRemoveOrderItem = async (orderId, itemId) => {
-        const orderRef = doc(db, "orders", orderId);
-        const order = orders.find(o => o.id === orderId);
-        const newItems = order.items.filter(i => i.id !== itemId);
-        await updateDoc(orderRef, { items: newItems });
+        if (tableToUpdate && tableToUpdate.status !== 'Occupied') {
+            const tableRef = doc(db, "tables", tableToUpdate.id);
+            await updateDoc(tableRef, { status: 'Occupied' });
+        }
     };
 
-    const handleUpdateOrderDiscount = async (orderId, discount) => {
-        const orderRef = doc(db, "orders", orderId);
-        await updateDoc(orderRef, { discount });
-    };
+    const handleCancelOrder = (order) => {
+        if (!order.id) {
+            setLocalItems([]);
+            setDiscount(0);
+            toast.info("Order has been cleared.");
+            return;
+        }
 
-    const handleClearOrder = (order) => {
         setConfirmDialogProps({
-            message: `Are you sure you want to clear the entire order for Table ${order.table}? This action cannot be undone.`,
+            message: `Are you sure you want to cancel the order for Table ${order.table}? This action cannot be undone.`,
             onConfirm: async () => {
                 try {
                     const orderRef = doc(db, "orders", order.id);
-                    await updateDoc(orderRef, { status: 'Cancelled', items: [] });
+                    await updateDoc(orderRef, { status: 'Cancelled' });
     
                     const tableToUpdate = tables.find(t => t.number === order.table);
                     if (tableToUpdate) {
@@ -232,105 +210,82 @@ function App() {
                         await updateDoc(tableRef, { status: 'Available' });
                     }
     
-                    toast.success(`Order for Table ${order.table} has been cleared.`);
+                    toast.success(`Order for Table ${order.table} has been cancelled.`);
                     setSelectedTable(null); 
-                    setActiveTab('dine-in'); 
+                    setConfirmDialogOpen(false);
                 } catch (error) {
-                    console.error("Error clearing order: ", error);
-                    toast.error("Failed to clear order. Please try again.");
+                    console.error("Error cancelling order: ", error);
+                    toast.error("Failed to cancel order. Please try again.");
+                    setConfirmDialogOpen(false);
                 }
-            }
+            },
+            onCancel: () => setConfirmDialogOpen(false)
         });
         setConfirmDialogOpen(true);
     };
 
     const handleSettlePayment = (order) => {
+        if (order.status !== 'Placed' && order.status !== 'Billed') {
+            toast.error("Please place the order before settling payment.");
+            return;
+        }
         setSettlingOrder(order);
         setSettlePaymentModalOpen(true);
     };
 
-    const handleConfirmSettlePayment = async (order, paymentMethod) => {
+    const handleConfirmSettlePayment = async (orderId, paymentMethod) => {
+        const orderToSettle = orders.find(o => o.id === orderId);
+        if (!orderToSettle) return;
+
         try {
-            const orderRef = doc(db, "orders", order.id);
+            const orderRef = doc(db, "orders", orderToSettle.id);
             await updateDoc(orderRef, { status: 'Settled', paymentMethod });
 
-            const tableToUpdate = tables.find(t => t.number === order.table);
+            const tableToUpdate = tables.find(t => t.number === orderToSettle.table);
             if (tableToUpdate) {
                 const tableRef = doc(db, "tables", tableToUpdate.id);
                 await updateDoc(tableRef, { status: 'Available' });
             }
 
-            toast.success(`Table ${order.table} has been settled with ${paymentMethod}.`);
+            toast.success(`Table ${orderToSettle.table} has been settled with ${paymentMethod}.`);
             setSettlePaymentModalOpen(false);
             setSettlingOrder(null);
             setSelectedTable(null);
-            setActiveTab('dine-in');
         } catch (error) {
             console.error("Error settling payment: ", error);
             toast.error("Failed to settle payment. Please try again.");
         }
     };
     
-    const handlePlaceOrder = async (orderId) => {
-        const orderRef = doc(db, "orders", orderId);
-        await updateDoc(orderRef, { status: 'Placed', date: new Date().toISOString() });
-        toast.success('Order has been placed!');
-    };
-    
-    const handlePrintBill = useReactToPrint({
-        content: () => receiptRef.current,
-        onAfterPrint: async () => {
-            const orderId = viewingOrder ? viewingOrder.id : getActiveOrderForTable(selectedTable)?.id;
-            if (orderId) {
-                const orderRef = doc(db, "orders", orderId);
-                await updateDoc(orderRef, { status: 'Billed' });
-                toast.info('Bill has been printed.');
-            }
-        },
-    });
-
-    const handleAddOrUpdateMiscCharge = async (order) => {
-        if (!order || !order.date) {
-            toast.error("Cannot add MISC charge to an unplaced order.");
+    const handlePrintBill = async (order) => {
+        if (order.status !== 'Placed' && order.status !== 'Billed') {
+            toast.error('Please place the order before printing the bill.');
             return;
         }
-    
-        const durationInMinutes = Math.floor((new Date() - new Date(order.date)) / 60000);
-        const miscPrice = durationInMinutes * 2.5;
-    
-        const orderRef = doc(db, "orders", order.id);
-        const miscItemIndex = order.items.findIndex(item => item.id === 'misc-charge');
-    
-        let newItems = [...order.items];
-    
-        if (miscItemIndex > -1) {
-            newItems[miscItemIndex] = { ...newItems[miscItemIndex], price: miscPrice, quantity: 1 };
-            toast.info("MISC charge updated.");
-        } else {
-            const miscItem = {
-                id: 'misc-charge',
-                name: 'MISC',
-                price: miscPrice,
-                quantity: 1,
-                category: 'Misc',
-                foodType: 'veg',
-            };
-            newItems.push(miscItem);
-            toast.success("MISC charge added.");
-        }
-    
-        await updateDoc(orderRef, { items: newItems });
+        setViewingOrder(order);
     };
 
-    const handleUpdateOrderItemPrice = async (orderId, itemId, newPrice) => {
-        const orderRef = doc(db, "orders", orderId);
-        const order = orders.find(o => o.id === orderId);
-        const newItems = order.items.map(item => 
-            item.id === itemId ? { ...item, price: parseFloat(newPrice) || 0 } : item
-        );
-        await updateDoc(orderRef, { items: newItems });
-        toast.info("Item price updated.");
-    };
+    useEffect(() => {
+        if (viewingOrder) {
+            printBill();
+        }
+    }, [viewingOrder]);
+    
+    const printBill = useReactToPrint({
+        content: () => receiptRef.current,
+        onAfterPrint: async () => {
+            if (viewingOrder) {
+                const orderRef = doc(db, "orders", viewingOrder.id);
+                await updateDoc(orderRef, { status: 'Billed' });
+                toast.info('Bill has been printed.');
+                setViewingOrder(null);
+            }
+        },
+        onPrintError: () => {
+            toast.error('Failed to print bill.');
+            setViewingOrder(null);
+        }
+    });
     
     const handleDeleteOrder = (orderId) => {
         setConfirmDialogProps({
@@ -338,7 +293,9 @@ function App() {
             onConfirm: async () => {
                 await deleteDoc(doc(db, "orders", orderId));
                 toast.success('Order record deleted permanently.');
-            }
+                setConfirmDialogOpen(false);
+            },
+            onCancel: () => setConfirmDialogOpen(false)
         });
         setConfirmDialogOpen(true);
     };
@@ -349,7 +306,7 @@ function App() {
         const totalDiscount = settledOrders.reduce((acc, o) => acc + (o.discount || 0), 0);
         const liveOrders = orders.filter(isOrderActive);
 
-        const allItems = orders.flatMap(o => o.items);
+        const allItems = settledOrders.flatMap(o => o.items);
         const itemCounts = allItems.reduce((acc, item) => {
             acc[item.name] = (acc[item.name] || 0) + item.quantity;
             return acc;
@@ -364,39 +321,43 @@ function App() {
             totalSales: totalSales || 0,
             totalInvoice: orders.length || 0,
             dineInSales: totalSales || 0, 
-            upiSales: 0,
-            cashSales: 0,
-            cardSales: 0,
-            activeTables: tables.filter(t => getActiveOrderForTable(t.number)).length || 0,
+            upiSales: settledOrders.filter(o => o.paymentMethod === 'UPI').reduce((acc, o) => acc + o.items.reduce((sum, i) => sum + i.price * i.quantity, 0) - (o.discount || 0), 0),
+            cashSales: settledOrders.filter(o => o.paymentMethod === 'Cash').reduce((acc, o) => acc + o.items.reduce((sum, i) => sum + i.price * i.quantity, 0) - (o.discount || 0), 0),
+            cardSales: settledOrders.filter(o => o.paymentMethod === 'Card').reduce((acc, o) => acc + o.items.reduce((sum, i) => sum + i.price * i.quantity, 0) - (o.discount || 0), 0),
+            activeTables: tables.filter(t => t.status === 'Occupied').length || 0,
             totalDiscount: totalDiscount || 0,
             liveOrders: liveOrders.length || 0,
             mostOrderedItems: mostOrderedItems,
         };
-    }, [orders, tables, getActiveOrderForTable, isOrderActive]);
+    }, [orders, tables, isOrderActive]);
     
     const renderContent = () => {
-        const currentOrder = selectedTable ? getActiveOrderForTable(selectedTable) : null;
-        
+        let currentOrder = selectedTable ? getActiveOrderForTable(selectedTable) : null;
+
+        if (selectedTable && !currentOrder) {
+            currentOrder = {
+                table: selectedTable,
+                items: [],
+                status: 'Pending',
+                date: null, 
+                discount: 0,
+            };
+        }
+
         switch (activeTab) {
           case 'dashboard':
             return <Dashboard {...dashboardData} appSettings={appSettings} />;
           case 'dine-in':
-            return selectedTable && currentOrder ? 
+            return selectedTable ? 
               <CurrentOrder 
-                key={currentOrder.id}
+                key={currentOrder.id || 'new-order'}
                 order={currentOrder}
                 menuItems={menuItems}
-                onAddItemToOrder={handleAddItemToOrder}
                 onBackToFloorPlan={handleBackToFloorPlan}
-                onUpdateOrderItem={handleUpdateOrderItem}
-                onUpdateOrderDiscount={handleUpdateOrderDiscount}
-                onClearOrder={handleClearOrder}
-                onSettlePayment={handleSettlePayment}
                 onPlaceOrder={handlePlaceOrder}
-                onPrintBill={() => handlePrintBill(currentOrder)}
-                onAddOrUpdateMiscCharge={handleAddOrUpdateMiscCharge}
-                onRemoveOrderItem={handleRemoveOrderItem}
-                onUpdateOrderItemPrice={handleUpdateOrderItemPrice}
+                onCancelOrder={handleCancelOrder}
+                onSettlePayment={handleSettlePayment}
+                onPrintBill={handlePrintBill}
                 appSettings={appSettings}
               /> : 
               <FloorPlan
@@ -432,11 +393,11 @@ function App() {
                 {isAddItemModalOpen && <AddItemModal onClose={() => setAddItemModalOpen(false)} onAddMenuItem={handleAddMenuItem} menuItems={menuItems} />}
                 {isAddEditTableModalOpen && <AddEditTableModal onClose={() => { setAddEditTableModalOpen(false); setEditingTable(null); }} onSave={editingTable ? handleEditTable : handleAddTable} table={editingTable} tables={tables} />}
                 {viewingOrder && <OrderDetailModal order={viewingOrder} onClose={() => setViewingOrder(null)} menuItems={menuItems} appSettings={appSettings} />}
-                {isConfirmDialogOpen && <ConfirmDialog {...confirmDialogProps} onClose={() => setConfirmDialogOpen(false)} />}
+                {isConfirmDialogOpen && <ConfirmDialog {...confirmDialogProps} />}
                 {isBulkAddModalOpen && <BulkAddModal onClose={() => setBulkAddModalOpen(false)} onBulkAdd={handleBulkAdd} />}
                 {isSettlePaymentModalOpen && <SettlePaymentModal order={settlingOrder} onSettle={handleConfirmSettlePayment} onClose={() => setSettlePaymentModalOpen(false)} appSettings={appSettings} />}
                 <div style={{ display: 'none' }}>
-                  <Receipt ref={receiptRef} order={viewingOrder || getActiveOrderForTable(selectedTable)} appSettings={appSettings} />
+                  <Receipt ref={receiptRef} order={viewingOrder} appSettings={appSettings} />
                 </div>
                 <ToastContainer position="bottom-right" autoClose={3000} hideProgressBar={false} />
             </div>

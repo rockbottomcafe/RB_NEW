@@ -1,174 +1,207 @@
 
+/* Main container for the floor plan */
 .floor-plan-container {
-  position: relative; /* This is crucial for react-draggable bounds */
-  width: 100%;
-  height: 100%; /* Give it a defined height */
-  background-color: var(--background-secondary);
-  border-radius: 8px;
-  overflow: hidden; /* Hide anything dragged out of bounds */
+    background-color: #fff;
+    border-radius: 8px;
+    padding: 24px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: background-color 0.3s ease;
 }
 
-.floor-plan {
-  padding: 20px;
-  height: 100%;
-  width: 100%;
+.floor-plan-container.rearrange-mode-active {
+    background-color: #f0f2f5;
 }
 
+/* Header section with title, toggle, and legend */
 .floor-plan-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 15px 20px;
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    z-index: 10;
+    margin-bottom: 24px;
 }
 
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.header-left h2 {
+    font-size: 24px;
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+}
+
+/* Styling for the rearrange mode toggle switch */
+.rearrange-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.rearrange-toggle .toggle-label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #555;
+}
+
+.rearrange-toggle input[type="checkbox"] {
+    display: none;
+}
+
+.rearrange-toggle .slider {
+    width: 40px;
+    height: 22px;
+    background-color: #ccc;
+    border-radius: 11px;
+    position: relative;
+    transition: background-color 0.3s ease;
+}
+
+.rearrange-toggle .slider::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 18px;
+    height: 18px;
+    background-color: white;
+    border-radius: 50%;
+    transition: transform 0.3s ease;
+}
+
+.rearrange-toggle input:checked + .slider {
+    background-color: #4CAF50;
+}
+
+.rearrange-toggle input:checked + .slider::before {
+    transform: translateX(18px);
+}
+
+/* Legend for table statuses */
 .floor-plan-legend {
-  display: flex;
-  gap: 15px;
-  background-color: var(--background-primary);
-  padding: 5px 10px;
-  border-radius: 5px;
-  font-size: 0.9em;
+    display: flex;
+    gap: 20px;
 }
 
 .legend-item {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #555;
 }
 
 .legend-color {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
 }
 
 .legend-color.vacant { background-color: #28a745; }
 .legend-color.occupied { background-color: #dc3545; }
 .legend-color.billed { background-color: #ffc107; }
 
-.rearrange-toggle-container {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background-color: var(--background-primary);
-    padding: 5px 10px;
-    border-radius: 5px;
+/* Grid layout for the tables */
+.floor-plan-grid {
+    flex-grow: 1;
+    position: relative;
+    border: 1px dashed #ccc;
+    border-radius: 8px;
+    padding: 10px;
+    background-color: #fafafa;
 }
 
-/* The switch - the box around the slider */
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 50px;
-  height: 24px;
-}
-
-/* Hide default HTML checkbox */
-.switch input { 
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-/* The slider */
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  -webkit-transition: .4s;
-  transition: .4s;
-}
-
-.slider:before {
-  position: absolute;
-  content: "";
-  height: 16px;
-  width: 16px;
-  left: 4px;
-  bottom: 4px;
-  background-color: white;
-  -webkit-transition: .4s;
-  transition: .4s;
-}
-
-input:checked + .slider {
-  background-color: var(--primary-color);
-}
-
-input:focus + .slider {
-  box-shadow: 0 0 1px var(--primary-color);
-}
-
-input:checked + .slider:before {
-  -webkit-transform: translateX(26px);
-  -ms-transform: translateX(26px);
-  transform: translateX(26px);
-}
-
-/* Rounded sliders */
-.slider.round {
-  border-radius: 34px;
-}
-
-.slider.round:before {
-  border-radius: 50%;
-}
-
+/* Individual table card styling */
 .table-card {
-  width: 120px;
-  height: 120px;
-  border-radius: 8px;
-  color: white;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 10px;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.15);
-  position: absolute; /* Draggable items are absolutely positioned */
-  border: 1px solid rgba(0,0,0,0.1);
-  user-select: none; /* Prevent text selection while dragging */
+    width: 160px;
+    height: 110px; /* Increased height */
+    border-radius: 8px;
+    padding: 10px; /* Adjusted padding */
+    color: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+    box-sizing: border-box;
 }
 
-.table-card:not(.rearrange-mode-active .table-card) {
-    cursor: pointer; /* Pointer cursor when not in rearrange mode */
+.table-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
 }
 
-.floor-plan-container.rearrange-mode-active .table-card {
-    border: 2px dashed var(--primary-color);
+.table-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
 }
 
-.table-card.vacant { background-color: #28a745; }
-.table-card.occupied { background-color: #dc3545; }
-.table-card.billed { background-color: #ffc107; }
-
-.table-handle {
-  padding-bottom: 10px;
-}
-
-.table-handle.draggable-handle {
-    cursor: move;
+/* Table name style */
+.table-name {
+    font-size: 18px;
+    font-weight: 700;
 }
 
 .table-number {
-  font-size: 1.5em;
-  font-weight: bold;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0.8;
 }
 
+/* Text indicating the status of the table */
 .table-status-text {
-  font-size: 1em;
-  font-weight: 500;
+    font-size: 14px;
+    opacity: 0.9;
+    text-align: left;
 }
 
-.table-order-value, .table-order-time {
-  font-size: 0.9em;
-  text-align: right;
+/* Container for order value and duration */
+.table-details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px; /* Reduced gap */
+}
+
+.table-order-value {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.table-order-time {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+/* Styling for different table statuses */
+.table-card.vacant {
+    background-color: #28a745; /* Green */
+    justify-content: space-between;
+}
+
+.table-card.occupied {
+    background-color: #dc3545; /* Red */
+}
+
+.table-card.billed {
+    background-color: #ffc107; /* Yellow */
+    color: #333;
+}
+
+/* Additional styles for rearrange mode */
+.rearrange-mode-active .table-card {
+    animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
 }
