@@ -7,18 +7,21 @@ const AddEditTableModal = ({ isOpen, onClose, onSave, table }) => {
   const [floor, setFloor] = useState('');
 
   useEffect(() => {
-    if (table) {
-      setTableNumber(table.number || '');
-      setFloor(table.floor || '');
-    } else {
-      setTableNumber('');
-      setFloor('');
+    if (isOpen) {
+      if (table) {
+        setTableNumber(table.number || '');
+        setFloor(table.floor || '');
+      } else {
+        setTableNumber('');
+        setFloor('');
+      }
     }
-  }, [table]);
+  }, [table, isOpen]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave({ ...table, number: tableNumber, floor });
+    const numberValue = tableNumber.startsWith('C') ? tableNumber : parseInt(tableNumber, 10);
+    onSave({ ...table, number: numberValue, floor: parseInt(floor, 10) });
   };
 
   if (!isOpen) return null;
@@ -30,22 +33,24 @@ const AddEditTableModal = ({ isOpen, onClose, onSave, table }) => {
         <form onSubmit={handleSubmit}>
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="tableNumber">Table Number</label>
+              <label htmlFor="tableNumber">Table Name / Number</label>
               <input
                 type="text"
                 id="tableNumber"
                 value={tableNumber}
                 onChange={(e) => setTableNumber(e.target.value)}
+                placeholder="e.g., 5 or C1 for counter"
                 required
               />
             </div>
             <div className="form-group">
               <label htmlFor="floor">Floor</label>
               <input
-                type="text"
+                type="number"
                 id="floor"
                 value={floor}
                 onChange={(e) => setFloor(e.target.value)}
+                placeholder="e.g., 1"
                 required
               />
             </div>

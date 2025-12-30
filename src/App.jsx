@@ -1,567 +1,350 @@
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import './App.css';
+import React, { useState, useEffect, useCallback } from 'react';
+import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
+import { db } from './firebase'; // assuming you have firebase configured in this file
+import Sidebar from './components/sidebar/Sidebar';
+import Dashboard from './modules/dashboard/Dashboard';
 import FloorPlan from './modules/floorplan/FloorPlan';
+import CurrentOrder from './modules/orders/CurrentOrder';
 import Menu from './modules/menu/Menu';
+import TableSetup from './modules/tables/TableSetup';
 import Orders from './modules/orders/Orders';
 import Settings from './modules/settings/Settings';
-import Sidebar from './modules/sidebar/Sidebar';
-import AddItemModal from './modules/menu/AddItemModal.jsx';
-import Dashboard from './modules/dashboard/Dashboard.jsx';
-import TableSetup from './modules/tablesetup/TableSetup.jsx';
-import AddEditTableModal from './modules/tablesetup/AddEditTableModal.jsx';
-import CurrentOrder from './modules/orders/CurrentOrder.jsx';
-import OrderDetailModal from './modules/orders/OrderDetailModal.jsx';
-import Reports from './modules/reports/Reports.jsx';
-import Profile from './modules/profile/Profile.jsx';
-import { themes } from './themes';
-import Toast from './components/toast/Toast.jsx';
-import Receipt from './modules/orders/Receipt.jsx';
-import receiptCss from './modules/orders/Receipt.css?raw';
-import ConfirmDialog from './components/dialog/ConfirmDialog.jsx';
-import PrintProvider from './components/print/PrintProvider.jsx';
-
-const MISC_ITEM_ID = 9999;
-const MISC_ITEM_NAME = 'MISC';
-
-// Centralized function to determine if an order is active. This is the single source of truth.
-const isOrderActive = (order) => {
-  return order && order.status !== 'Completed' && order.status !== 'Billed' && order.status !== 'paid';
-};
+import AddItemModal from './components/modals/AddItemModal';
+import AddTableModal from './components/modals/AddTableModal';
+import EditTableModal from './components/modals/EditTableModal';
+import ViewOrderModal from './components/modals/ViewOrderModal';
+import ConfirmationModal from './components/modals/ConfirmationModal';
+import MiscChargeModal from './components/modals/MiscChargeModal';
+import BulkAddModal from './components/modals/BulkAddModal';
+import PrintProvider from './components/print/PrintProvider';
+import { ToastContainer, toast } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import './App.css';
 
 function App() {
-  const [activeTab, setActiveTab] = useState('dine-in');
-  const [isAddItemModalOpen, setAddItemModalOpen] = useState(false);
-  const [isAddEditTableModalOpen, setAddEditTableModalOpen] = useState(false);
-  const [editingTable, setEditingTable] = useState(null);
-  const [viewingOrder, setViewingOrder] = useState(null);
-  const [toast, setToast] = useState({ show: false, message: '', type: '' });
-  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, message: '', onConfirm: () => {} });
-  const printProviderRef = useRef();
+    const [activeTab, setActiveTab] = useState('dashboard');
+    const [tables, setTables] = useState([]);
+    const [menuItems, setMenuItems] = useState([]);
+    const [orders, setOrders] = useState([]);
+    const [selectedTable, setSelectedTable] = useState(null);
+    const [isAddItemModalOpen, setAddItemModalOpen] = useState(false);
+    const [isAddTableModalOpen, setAddTableModalOpen] = useState(false);
+    const [isEditTableModalOpen, setEditTableModalOpen] = useState(false);
+    const [editingTable, setEditingTable] = useState(null);
+    const [viewingOrder, setViewingOrder] = useState(null);
+    const [isConfirmationModalOpen, setConfirmationModalOpen] = useState(false);
+    const [confirmationProps, setConfirmationProps] = useState({});
+    const [isMiscChargeModalOpen, setMiscChargeModalOpen] = useState(false);
+    const [miscChargeOrder, setMiscChargeOrder] = useState(null);
+    const [isBulkAddModalOpen, setBulkAddModalOpen] = useState(false);
+    const [appSettings, setAppSettings] = useState({ currencySymbol: '₹', printKot: true });
+    const [isRearrangeMode, setIsRearrangeMode] = useState(false);
 
-  const showToast = (message, type) => {
-    setToast({ show: true, message, type });
-  };
-
-  const [appSettings, setAppSettings] = useState(() => {
-    const savedSettings = localStorage.getItem('appSettings');
-    return savedSettings ? JSON.parse(savedSettings) : {
-      theme: 'light',
-      logo: null,
-      invoiceHeader: 'Cafe Rock Bottom',
-      invoiceFooter: 'Thank you for your visit!',
-      currencySymbol: '₹',
-      taxRate: '5',
-      notificationEmail: 'admin@caferockbottom.com',
-    };
-  });
-
-  const [previousSettings, setPreviousSettings] = useState(appSettings);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const theme = themes[appSettings.theme] || themes.light;
-    Object.keys(theme).forEach(key => {
-      root.style.setProperty(key, theme[key]);
-    });
-  }, [appSettings.theme]);
-
-  const handleAppSettingsChange = (newSettings, save) => {
-    if (save) {
-      setAppSettings(newSettings);
-      localStorage.setItem('appSettings', JSON.stringify(newSettings));
-      setPreviousSettings(newSettings);
-      showToast('Settings saved successfully!', 'success');
-    } else {
-      setAppSettings(previousSettings);
-    }
-  };
-
-  const handleThemeChange = (theme) => {
-    setAppSettings(prev => ({ ...prev, theme }));
-  };
-
-  const [tables, setTables] = useState(() => {
-    const savedTables = localStorage.getItem('tables');
-    return savedTables ? JSON.parse(savedTables) : [
-      { id: 1, number: 1, floor: 1, x: 20, y: 20 },
-      { id: 2, number: 2, floor: 1, x: 120, y: 20 },
-      { id: 3, number: 3, floor: 1, x: 220, y: 20 },
-      { id: 4, number: 4, floor: 1, x: 320, y: 20 },
-      { id: 5, number: 5, floor: 1, x: 20, y: 120 },
-      { id: 6, number: 6, floor: 1, x: 120, y: 120 },
-      { id: 7, number: 7, floor: 1, x: 220, y: 120 },
-      { id: 8, number: 8, floor: 1, x: 320, y: 120 },
-      { id: 9, number: 'C1', floor: 1, x: 520, y: 20 },
-      { id: 10, number: 'C2', floor: 1, x: 520, y: 120 },
-    ];
-  });
-
-  const [menuItems, setMenuItems] = useState(() => {
-    const savedMenuItems = localStorage.getItem('menuItems');
-    return savedMenuItems ? JSON.parse(savedMenuItems) : [
-      { id: 1, name: 'One Pan Garlic mushroom', price: 199.00, category: 'Main Course', foodType: 'Veg' },
-      { id: 2, name: 'One Pan Garlic chicken', price: 299.00, category: 'Main Course', foodType: 'Non-Veg' },
-      { id: 3, name: 'Coke', price: 2.99, category: 'Beverage', foodType: 'Veg' },
-    ];
-  });
-
-  const [orders, setOrders] = useState(() => {
-    const savedOrders = localStorage.getItem('orders');
-    if (savedOrders) {
-      return JSON.parse(savedOrders);
-    }    
-    return [];
-  });
-
-  const [selectedTable, setSelectedTable] = useState(null);
-
-  useEffect(() => {
-    localStorage.setItem('menuItems', JSON.stringify(menuItems));
-  }, [menuItems]);
-
-  useEffect(() => {
-    localStorage.setItem('orders', JSON.stringify(orders));
-  }, [orders]);
-  
-  useEffect(() => {
-    localStorage.setItem('tables', JSON.stringify(tables));
-  }, [tables]);
-
-  const handleUpdateTablePosition = (tableId, position) => {
-    setTables(currentTables =>
-      currentTables.map(t =>
-        t.id === tableId ? { ...t, x: position.x, y: position.y } : t
-      )
-    );
-  };
-
-  const dashboardData = useMemo(() => {
-    const completedOrders = orders.filter(o => !isOrderActive(o));
-    const totalSales = completedOrders.reduce((acc, order) => {
-        const orderTotal = order.items.reduce((itemAcc, item) => itemAcc + (item.price * item.quantity), 0);
-        return acc + (orderTotal - (order.discount || 0));
-    }, 0);
-    const totalInvoice = completedOrders.length;
-    const activeTables = tables.filter(t => orders.some(o => o.table === t.number && isOrderActive(o))).length;
-    const liveOrders = orders.filter(isOrderActive).length;
-    
-    const salesByPaymentMethod = completedOrders.reduce((acc, order) => {
-      if (typeof order.paymentMethod === 'object') {
-        Object.entries(order.paymentMethod).forEach(([method, amount]) => {
-          if (parseFloat(amount) > 0) {
-            acc[method] = (acc[method] || 0) + parseFloat(amount);
-          }
+    useEffect(() => {
+        const unsubscribeTables = onSnapshot(collection(db, "tables"), (snapshot) => {
+            const tablesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            setTables(tablesData);
         });
-      } else if (order.paymentMethod) {
-        const orderTotal = order.items.reduce((itemAcc, item) => itemAcc + (item.price * item.quantity), 0) - (order.discount || 0);
-        acc[order.paymentMethod] = (acc[order.paymentMethod] || 0) + orderTotal;
-      }
-      return acc;
-    }, {});
 
-    const mostOrderedItems = orders.flatMap(o => o.items).reduce((acc, item) => {
-      acc[item.name] = (acc[item.name] || 0) + item.quantity;
-      return acc;
-    }, {});
-    const mostOrderedItemsArray = Object.keys(mostOrderedItems).map(key => ({ name: key, count: mostOrderedItems[key] })).sort((a, b) => b.count - a.count);
+        const unsubscribeMenuItems = onSnapshot(collection(db, "menuItems"), (snapshot) => {
+            const menuData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            setMenuItems(menuData);
+        });
 
-    return {
-      totalSales,
-      totalInvoice,
-      dineInSales: totalSales,
-      upiSales: salesByPaymentMethod['UPI'] || 0,
-      cashSales: salesByPaymentMethod['Cash'] || 0,
-      cardSales: salesByPaymentMethod['Card'] || 0,
-      activeTables,
-      totalDiscount: completedOrders.reduce((acc, o) => acc + (o.discount || 0), 0),
-      liveOrders,
-      mostOrderedItems: mostOrderedItemsArray
-    };
-  }, [orders, tables, menuItems]);
+        const unsubscribeOrders = onSnapshot(collection(db, "orders"), (snapshot) => {
+            const ordersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            setOrders(ordersData);
+        });
 
-  const handleOpenAddTableModal = () => {
-    setEditingTable(null);
-    setAddEditTableModalOpen(true);
-  };
-
-  const handleOpenEditTableModal = (table) => {
-    setEditingTable(table);
-    setAddEditTableModalOpen(true);
-  };
-
-  const handleCloseAddEditTableModal = () => {
-    setAddEditTableModalOpen(false);
-    setEditingTable(null);
-  };
-
-  const handleSaveTable = (savedTable) => {
-    if (savedTable.id) {
-      setTables(tables.map(t => (t.id === savedTable.id ? savedTable : t)));
-    } else {
-      setTables([...tables, { ...savedTable, id: tables.length > 0 ? Math.max(...tables.map(t => t.id)) + 1 : 1, status: 'available', x: 50, y: 350 }]);
-    }
-    handleCloseAddEditTableModal();
-  };
-
-  const handleDeleteTable = (tableId) => {
-    setTables(tables.filter(t => t.id !== tableId));
-  };
-  
-  const handleDeleteOrder = (orderId) => {
-    setOrders(orders.filter(o => o.id !== orderId));
-  };
-
-  const handleDeleteMenuItem = (itemId) => {
-    setMenuItems(menuItems.filter(item => item.id !== itemId));
-  };
-
-  const handleOpenAddItemModal = () => setAddItemModalOpen(true);
-  const handleCloseAddItemModal = () => setAddItemModalOpen(false);
-
-  const handleAddItem = (newItem) => {
-    setMenuItems(prevItems => [...prevItems, { ...newItem, id: prevItems.length > 0 ? Math.max(...prevItems.map(o => o.id)) + 1 : 1 }]);
-    handleCloseAddItemModal();
-  };
-
-  const handleBulkAdd = (newItems) => {
-    const updatedMenuItems = [...menuItems];
-    let maxId = menuItems.length > 0 ? Math.max(...menuItems.map(item => item.id)) : 0;
-
-    newItems.forEach(newItem => {
-        const existingItem = updatedMenuItems.find(item => item.name.toLowerCase() === newItem.name.toLowerCase());
-        if (existingItem) {
-            Object.assign(existingItem, newItem);
-        } else {
-            maxId++;
-            updatedMenuItems.push({ ...newItem, id: maxId });
-        }
-    });
-
-    setMenuItems(updatedMenuItems);
-    localStorage.setItem('menuItems', JSON.stringify(updatedMenuItems));
-    showToast('Menu items imported successfully!', 'success');
-  };
-
-  const handleTableSelect = (tableNumber) => {
-    const existingOrder = orders.find(o => o.table === tableNumber && isOrderActive(o));
-    if (!existingOrder) {
-      const newOrder = {
-        id: orders.length > 0 ? Math.max(...orders.map(o => o.id)) + 1 : 1,
-        table: tableNumber,
-        items: [],
-        status: 'Pending',
-        paymentMethod: '',
-        date: null,
-        discount: 0
-      };
-      setOrders(currentOrders => [...currentOrders, newOrder]);
-    }
-    setSelectedTable(tableNumber);
-    setActiveTab('dine-in');
-  };
-
-  const handleBackToFloorPlan = () => {
-    const currentOrder = orders.find(o => o.table === selectedTable && isOrderActive(o));
-    if (!currentOrder) {
-        setSelectedTable(null);
-        setActiveTab('dine-in');
-        return;
-    }
-
-    if (currentOrder.status === 'Placed' || currentOrder.status === 'Billed') {
-      setSelectedTable(null);
-      setActiveTab('dine-in');
-      return;
-    }
-
-    if (currentOrder.items.length === 0) {
-      handleClearOrder(false);
-    } else {
-      setConfirmDialog({
-        isOpen: true,
-        message: 'You have an unsaved order. Are you sure you want to clear it and go back to the floor plan?',
-        onConfirm: () => {
-          handleClearOrder(false);
-          setConfirmDialog({ isOpen: false, message: '', onConfirm: () => {} });
-        }
-      });
-    }
-  };
-
-  const handleAddItemToOrder = (itemName) => {
-    if (!selectedTable) return;
-    const menuItem = menuItems.find(mi => mi.name === itemName);
-    if (!menuItem) return;
-
-    setOrders(currentOrders => {
-        return currentOrders.map(order => {
-            if (order.table === selectedTable && isOrderActive(order)) {
-                const itemIndex = order.items.findIndex(i => i.id === menuItem.id);
-                let newItems;
-                if (itemIndex > -1) {
-                    newItems = order.items.map((item, idx) => idx === itemIndex ? { ...item, quantity: item.quantity + 1 } : item);
-                } else {
-                    newItems = [...order.items, { id: menuItem.id, name: menuItem.name, price: menuItem.price, quantity: 1 }];
-                }
-                const newStatus = order.status === 'Placed' ? 'Placed' : 'Pending';
-                return { ...order, items: newItems, status: newStatus };
+        const unsubscribeSettings = onSnapshot(doc(db, "settings", "appSettings"), (doc) => {
+            if (doc.exists()) {
+                setAppSettings(doc.data());
             }
-            return order;
         });
-    });
-    showToast('Item added to order', 'success');
-  };
 
-  const handleRemoveOrderItem = (itemId) => {
-      if (!selectedTable) return;
-      setOrders(orders.map(order => {
-          if (order.table === selectedTable && isOrderActive(order)) {
-              const updatedItems = order.items.filter(item => item.id !== itemId);
-              const newStatus = order.status === 'Placed' ? 'Placed' : 'Pending';
-              return { ...order, items: updatedItems, status: newStatus };
-          }
-          return order;
-      }));
-      showToast('Order item removed', 'success');
-  };
+        return () => {
+            unsubscribeTables();
+            unsubscribeMenuItems();
+            unsubscribeOrders();
+            unsubscribeSettings();
+        };
+    }, []);
 
-  const handleUpdateOrderItem = (itemId, newQuantity, newPrice) => {
-      if (!selectedTable) return;
-      setOrders(orders.map(order => {
-          if (order.table === selectedTable && isOrderActive(order)) {
-              const updatedItems = order.items.map(item => {
-                  if (item.id === itemId) {
-                      const updatedItem = { ...item };
-                      if (newQuantity !== undefined) {
-                          updatedItem.quantity = Math.max(0, newQuantity);
-                      }
-                      if (newPrice !== undefined) {
-                          updatedItem.price = Math.max(0, newPrice);
-                      }
-                      return updatedItem;
-                  }
-                  return item;
-              });
-              const newStatus = order.status === 'Placed' ? 'Placed' : 'Pending';
-              return { ...order, items: updatedItems, status: newStatus };
-          }
-          return order;
-      }));
-      showToast('Order item updated', 'success');
-  };
+    const isOrderActive = useCallback((order) => {
+        return order && !['Settled', 'Cancelled'].includes(order.status);
+    }, []);
 
-  const handleUpdateOrderDiscount = (newDiscount) => {
-      if (!selectedTable) return;
-      setOrders(orders.map(order => {
-          if (order.table === selectedTable && isOrderActive(order)) {
-              const newStatus = order.status === 'Placed' ? 'Placed' : 'Pending';
-              return { ...order, discount: Math.max(0, newDiscount), status: newStatus };
-          }
-          return order;
-      }));
-      showToast('Discount updated', 'success');
-  };
+    const getActiveOrderForTable = useCallback((tableNumber) => {
+        return orders.find(o => o.table === tableNumber && isOrderActive(o));
+    }, [orders, isOrderActive]);
 
-  const handleAddMiscCharge = (miscCharge) => {
-      if (!selectedTable) return;
-      
-      setOrders(currentOrders => {
-          return currentOrders.map(order => {
-              if (order.table === selectedTable && (order.status === 'Placed' || order.status === 'Billed')) {
-                  const miscItemIndex = order.items.findIndex(i => i.id === MISC_ITEM_ID);
-                  let newItems;
-                  if (miscItemIndex > -1) {
-                      newItems = order.items.map((item, idx) => idx === miscItemIndex ? { ...item, price: miscCharge, quantity: 1 } : item);
-                  } else {
-                      newItems = [...order.items, { id: MISC_ITEM_ID, name: MISC_ITEM_NAME, price: miscCharge, quantity: 1 }];
-                  }
-                  return { ...order, items: newItems };
-              }
-              return order;
-          });
-      });
-      showToast('MISC charge added/updated', 'success');
-  };
 
-  const handlePlaceOrder = (orderToPlace) => {
-    if (!selectedTable) return;
-    setOrders(orders.map(o => {
-        if (o.table === selectedTable && o.status !== 'Billed') {
-            const newDate = o.date ? o.date : new Date().toISOString();
-            return { ...orderToPlace, status: 'Placed', date: newDate };
+    const handleNavigation = async (tab) => {
+        if (activeTab === 'dine-in' && selectedTable) {
+            const currentOrder = getActiveOrderForTable(selectedTable);
+            if (currentOrder && currentOrder.status === 'Pending') {
+                await deleteDoc(doc(db, "orders", currentOrder.id));
+                toast.info(`Order for Table ${selectedTable} was cleared.`);
+            }
         }
-        return o;
-    }));
-    showToast('Order has been placed/updated!', 'success');
-  }
-
-  const handleClearOrder = (confirm = true) => {
-    if (!selectedTable) return;
-
-    const clear = () => {
-        const orderToClear = orders.find(o => o.table === selectedTable && isOrderActive(o));
-        if (orderToClear && orderToClear.items.length === 0) {
-            setOrders(currentOrders => 
-                currentOrders.filter(o => o.id !== orderToClear.id)
-            );
-        }
-        showToast('Order has been cleared.', 'success');
         setSelectedTable(null);
+        setActiveTab(tab);
+    };
+
+    const handleUpdateTablePosition = async (tableId, position) => {
+        const tableRef = doc(db, "tables", tableId);
+        await updateDoc(tableRef, { x: position.x, y: position.y });
+    };
+    
+    // Menu Item Management
+    const handleAddMenuItem = async (item) => {
+        await addDoc(collection(db, "menuItems"), item);
+        setAddItemModalOpen(false);
+    };
+
+    const handleDeleteMenuItem = (itemId) => {
+        setConfirmationProps({
+            message: 'Are you sure you want to delete this menu item?',
+            onConfirm: async () => {
+                await deleteDoc(doc(db, "menuItems", itemId));
+                toast.success('Menu item deleted successfully!');
+            }
+        });
+        setConfirmationModalOpen(true);
+    };
+
+    const handleBulkAdd = async (items) => {
+        const promises = items.map(item => addDoc(collection(db, "menuItems"), item));
+        await Promise.all(promises);
+        setBulkAddModalOpen(false);
+        toast.success(`${items.length} items added successfully!`);
+    };
+
+    const handleOpenAddItemModal = () => setAddItemModalOpen(true);
+
+    // Table Management
+    const handleAddTable = async (table) => {
+        await addDoc(collection(db, "tables"), table);
+        setAddTableModalOpen(false);
+    };
+
+    const handleEditTable = async (table) => {
+        if (!editingTable) return;
+        const tableRef = doc(db, "tables", editingTable.id);
+        await updateDoc(tableRef, table);
+        setEditTableModalOpen(false);
+        setEditingTable(null);
+    };
+
+    const handleDeleteTable = (tableId) => {
+        setConfirmationProps({
+            message: 'Are you sure you want to delete this table?',
+            onConfirm: async () => {
+                await deleteDoc(doc(db, "tables", tableId));
+                toast.success('Table deleted successfully!');
+            }
+        });
+        setConfirmationModalOpen(true);
+    };
+    
+    const handleOpenAddTableModal = () => setAddTableModalOpen(true);
+
+    const handleOpenEditTableModal = (table) => {
+        setEditingTable(table);
+        setEditTableModalOpen(true);
+    };
+
+    // Order Management
+    const handleTableSelect = async (tableNumber) => {
+        const existingOrder = getActiveOrderForTable(tableNumber);
+        if (!existingOrder) {
+            const newOrder = {
+                table: tableNumber,
+                items: [],
+                status: 'Pending',
+                date: null, // Date is set when order is placed
+                discount: 0,
+                miscCharges: 0,
+                miscChargeNotes: ""
+            };
+            await addDoc(collection(db, "orders"), newOrder);
+        }
+        setSelectedTable(tableNumber);
         setActiveTab('dine-in');
     };
 
-    if (confirm) {
-      setConfirmDialog({
-        isOpen: true,
-        message: 'Are you sure you want to clear the entire order for this table?',
-        onConfirm: () => {
-          clear();
-          setConfirmDialog({ isOpen: false, message: '', onConfirm: () => {} });
+    const handleBackToFloorPlan = async () => {
+        const currentOrder = getActiveOrderForTable(selectedTable);
+        if (currentOrder && currentOrder.status === 'Pending') {
+            await deleteDoc(doc(db, "orders", currentOrder.id));
+            toast.info(`Order for Table ${selectedTable} was cleared.`);
         }
-      });
-    } else {
-        clear();
-    }
-  };
-
-  const handleSettlePayment = (paymentInfo, order) => {
-    if (!order) return;
-    const updatedOrders = orders.map(o => {
-      if (o.id === order.id) {
-        return { ...o, status: 'paid', paymentMethod: paymentInfo };
-      }
-      return o;
-    });
-    setOrders(updatedOrders);
-    showToast(`Order for table ${order.table} has been paid.`, 'success');
-    setSelectedTable(null);
-    setActiveTab('dine-in');
-  };
-
-  const handlePrintBill = (order) => {
-    if (!order) {
-        showToast('No order to print.', 'error');
-        return;
-    }
-
-    const onAfterPrint = () => {
-        if (order.status !== 'Billed') {
-            setOrders(currentOrders =>
-                currentOrders.map(o =>
-                    o.id === order.id ? { ...o, status: 'Billed' } : o
-                )
-            );
-        }
-        showToast('Bill has been printed.', 'success');
+        setSelectedTable(null);
     };
 
-    printProviderRef.current.print(
-        <Receipt order={order} menuItems={menuItems} appSettings={appSettings} />,
-        onAfterPrint,
-        [receiptCss]
-    );
-  };
-
-  const handleNavigation = (tab) => {
-    if (tab === 'dine-in') {
-      setSelectedTable(null);
-    }
-    setActiveTab(tab);
-  };
-
-  const renderContent = () => {
-    const currentOrder = orders.find(o => o.table === selectedTable && isOrderActive(o));
-    
-    switch (activeTab) {
-      case 'dashboard':
-        return <Dashboard {...dashboardData} />;
-      case 'dine-in':
-        return selectedTable ? 
-          <CurrentOrder 
-            key={selectedTable}
-            order={currentOrder}
-            menuItems={menuItems}
-            onAddItemToOrder={handleAddItemToOrder}
-            onBackToFloorPlan={handleBackToFloorPlan}
-            onUpdateOrderItem={handleUpdateOrderItem}
-            onUpdateOrderDiscount={handleUpdateOrderDiscount}
-            onClearOrder={handleClearOrder}
-            onSettlePayment={handleSettlePayment}
-            onPlaceOrder={handlePlaceOrder}
-            onPrintBill={handlePrintBill}
-            onAddMiscCharge={handleAddMiscCharge}
-            onRemoveOrderItem={handleRemoveOrderItem}
-            appSettings={appSettings}
-          /> : 
-          <FloorPlan 
-              tables={tables} 
-              orders={orders} 
-              onTableSelect={handleTableSelect} 
-              appSettings={appSettings}
-              isOrderActive={isOrderActive}
-          />;
-      case 'menu-items':
-        return <Menu menuItems={menuItems} onOpenAddItemModal={handleOpenAddItemModal} onDeleteItem={handleDeleteMenuItem} onBulkAdd={handleBulkAdd} />;
-      case 'table-setup':
-        return <TableSetup tables={tables} onAddTable={handleOpenAddTableModal} onEditTable={handleOpenEditTableModal} onDeleteTable={handleDeleteTable} />;
-      case 'order-history':
-        return <Orders orders={orders} menuItems={menuItems} onDeleteOrder={handleDeleteOrder} onOpenViewOrderModal={setViewingOrder} appSettings={appSettings}/>;
-      case 'reports':
-        return <Reports />;
-      case 'settings':
-        return <Settings appSettings={appSettings} onSettingsChange={handleAppSettingsChange} onThemeChange={handleThemeChange} showToast={showToast} />;
-      case 'profile':
-        return <Profile />;
-      default:
-        return <Dashboard {...dashboardData} />;
-    }
-  };
-
-  return (
-    <PrintProvider ref={printProviderRef}>
-      <div className="app" data-theme={appSettings.theme}>
-        {toast.show && <Toast message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />}
-        <ConfirmDialog 
-          isOpen={confirmDialog.isOpen} 
-          message={confirmDialog.message} 
-          onConfirm={confirmDialog.onConfirm} 
-          onCancel={() => setConfirmDialog({ isOpen: false, message: '', onConfirm: () => {} })} 
-        />
-        <Sidebar activeTab={activeTab} onNavigate={handleNavigation} appSettings={appSettings} />
-        <div className="app-content">
-          <header className="app-header">
-            <div className="header-left">
-              <span className="header-title">POS System</span>
-            </div>
-            <div className="time-display">{new Date().toLocaleTimeString()}</div>
-          </header>
-          <main className="app-main">
-            {renderContent()}
-          </main>
-        </div>
-        <AddItemModal 
-          isOpen={isAddItemModalOpen}
-          onClose={handleCloseAddItemModal}
-          onAddItem={handleAddItem}
-        />
-        <AddEditTableModal
-          isOpen={isAddEditTableModalOpen}
-          onClose={handleCloseAddEditTableModal}
-          onSave={handleSaveTable}
-          table={editingTable}
-        />
-         {viewingOrder && 
-          <OrderDetailModal 
-            order={viewingOrder} 
-            menuItems={menuItems}
-            onClose={() => setViewingOrder(null)} 
-            appSettings={appSettings}
-          />
+    const handleAddItemToOrder = async (orderId, item) => {
+        const orderRef = doc(db, "orders", orderId);
+        const order = orders.find(o => o.id === orderId);
+        const existingItem = order.items.find(i => i.id === item.id);
+        
+        let newItems;
+        if (existingItem) {
+            newItems = order.items.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
+        } else {
+            newItems = [...order.items, { ...item, quantity: 1 }];
         }
-      </div>
-    </PrintProvider>
-  );
+        await updateDoc(orderRef, { items: newItems });
+    };
+
+    const handleUpdateOrderItem = async (orderId, itemId, quantity) => {
+        const orderRef = doc(db, "orders", orderId);
+        const order = orders.find(o => o.id === orderId);
+        const newItems = order.items.map(i => i.id === itemId ? { ...i, quantity } : i);
+        await updateDoc(orderRef, { items: newItems });
+    };
+    
+    const handleRemoveOrderItem = async (orderId, itemId) => {
+        const orderRef = doc(db, "orders", orderId);
+        const order = orders.find(o => o.id === orderId);
+        const newItems = order.items.filter(i => i.id !== itemId);
+        await updateDoc(orderRef, { items: newItems });
+    };
+
+    const handleUpdateOrderDiscount = async (orderId, discount) => {
+        const orderRef = doc(db, "orders", orderId);
+        await updateDoc(orderRef, { discount });
+    };
+
+    const handleClearOrder = (order) => {
+        setConfirmationProps({
+            message: 'Are you sure you want to clear the entire order for this table?',
+            onConfirm: async () => {
+                await deleteDoc(doc(db, "orders", order.id));
+                toast.success(`Order for Table ${order.table} has been cleared.`);
+                setSelectedTable(null); // Go back to floor plan
+            }
+        });
+        setConfirmationModalOpen(true);
+    };
+
+    const handleSettlePayment = (order) => {
+        setConfirmationProps({
+            message: 'Confirm that the payment has been settled.',
+            onConfirm: async () => {
+                const orderRef = doc(db, "orders", order.id);
+                await updateDoc(orderRef, { status: 'Settled' });
+                toast.success(`Table ${order.table} has been settled.`);
+                setSelectedTable(null); // Go back to floor plan
+            }
+        });
+        setConfirmationModalOpen(true);
+    };
+    
+    const handlePlaceOrder = async (orderId) => {
+        const orderRef = doc(db, "orders", orderId);
+        await updateDoc(orderRef, { status: 'Placed', date: new Date().toISOString() });
+        toast.success('Order has been placed!');
+    };
+    
+    const handlePrintBill = async (orderId) => {
+        const orderRef = doc(db, "orders", orderId);
+        await updateDoc(orderRef, { status: 'Billed' });
+        toast.info('Bill has been printed.');
+    };
+
+    const handleAddMiscCharge = async (orderId, amount, notes) => {
+        const orderRef = doc(db, "orders", orderId);
+        await updateDoc(orderRef, { miscCharges: amount, miscChargeNotes: notes });
+        setMiscChargeModalOpen(false);
+    };
+    
+    const handleDeleteOrder = (orderId) => {
+        setConfirmationProps({
+            message: 'Are you sure you want to permanently delete this order record?',
+            onConfirm: async () => {
+                await deleteDoc(doc(db, "orders", orderId));
+                toast.success('Order record deleted permanently.');
+            }
+        });
+        setConfirmationModalOpen(true);
+    };
+
+    // Dashboard Data
+    const dashboardData = {
+        totalRevenue: orders.filter(o => o.status === 'Settled').reduce((acc, o) => acc + o.items.reduce((sum, i) => sum + i.price * i.quantity, 0) - (o.discount || 0) + (o.miscCharges || 0), 0),
+        totalOrders: orders.length,
+        activeTables: tables.filter(t => getActiveOrderForTable(t.number)).length,
+        tables,
+        orders,
+        menuItems
+    };
+    
+    const renderContent = () => {
+        const currentOrder = selectedTable ? getActiveOrderForTable(selectedTable) : null;
+        
+        switch (activeTab) {
+          case 'dashboard':
+            return <Dashboard {...dashboardData} />;
+          case 'dine-in':
+            return selectedTable && currentOrder ? 
+              <CurrentOrder 
+                key={currentOrder.id}
+                order={currentOrder}
+                menuItems={menuItems}
+                onAddItemToOrder={handleAddItemToOrder}
+                onBackToFloorPlan={handleBackToFloorPlan}
+                onUpdateOrderItem={handleUpdateOrderItem}
+                onUpdateOrderDiscount={handleUpdateOrderDiscount}
+                onClearOrder={handleClearOrder}
+                onSettlePayment={handleSettlePayment}
+                onPlaceOrder={handlePlaceOrder}
+                onPrintBill={handlePrintBill}
+                onAddMiscCharge={(order) => { setMiscChargeOrder(order); setMiscChargeModalOpen(true); }}
+                onRemoveOrderItem={handleRemoveOrderItem}
+                appSettings={appSettings}
+              /> : 
+              <FloorPlan
+                  tables={tables} 
+                  orders={orders} 
+                  onTableSelect={handleTableSelect} 
+                  onUpdateTablePosition={handleUpdateTablePosition}
+                  appSettings={appSettings}
+                  isOrderActive={isOrderActive}
+                  isRearrangeMode={isRearrangeMode}
+                  onToggleRearrangeMode={() => setIsRearrangeMode(!isRearrangeMode)}
+              />;
+          case 'menu-items':
+            return <Menu menuItems={menuItems} onOpenAddItemModal={handleOpenAddItemModal} onDeleteItem={handleDeleteMenuItem} onBulkAdd={() => setBulkAddModalOpen(true)} />;
+          case 'table-setup':
+            return <TableSetup tables={tables} onAddTable={handleOpenAddTableModal} onEditTable={handleOpenEditTableModal} onDeleteTable={handleDeleteTable} />;
+          case 'order-history':
+            return <Orders orders={orders} menuItems={menuItems} onDeleteOrder={handleDeleteOrder} onOpenViewOrderModal={setViewingOrder} appSettings={appSettings}/>;
+          case 'settings':
+            return <Settings settings={appSettings} onUpdateSettings={async (newSettings) => await updateDoc(doc(db, "settings", "appSettings"), newSettings)} />;
+          default:
+            return <Dashboard {...dashboardData} />;
+        }
+      };
+
+    return (
+        <PrintProvider>
+            <div className="app-container">
+                <Sidebar activeTab={activeTab} onTabClick={handleNavigation} />
+                <main className="main-content">
+                    {renderContent()}
+                </main>
+                {isAddItemModalOpen && <AddItemModal onClose={() => setAddItemModalOpen(false)} onAddMenuItem={handleAddMenuItem} menuItems={menuItems} />}
+                {isAddTableModalOpen && <AddTableModal onClose={() => setAddTableModalOpen(false)} onAddTable={handleAddTable} tables={tables} />}
+                {isEditTableModalOpen && <EditTableModal onClose={() => { setEditTableModalOpen(false); setEditingTable(null); }} onEditTable={handleEditTable} table={editingTable} tables={tables} />}
+                {viewingOrder && <ViewOrderModal order={viewingOrder} onClose={() => setViewingOrder(null)} menuItems={menuItems} appSettings={appSettings} />}
+                {isConfirmationModalOpen && <ConfirmationModal {...confirmationProps} onClose={() => setConfirmationModalOpen(false)} />}
+                {isMiscChargeModalOpen && <MiscChargeModal order={miscChargeOrder} onClose={() => setMiscChargeModalOpen(false)} onAddMiscCharge={handleAddMiscCharge} appSettings={appSettings} />}
+                {isBulkAddModalOpen && <BulkAddModal onClose={() => setBulkAddModalOpen(false)} onBulkAdd={handleBulkAdd} />}
+                <ToastContainer position="bottom-right" autoClose={3000} hideProgressBar={false} />
+            </div>
+        </PrintProvider>
+    );
 }
 
 export default App;
