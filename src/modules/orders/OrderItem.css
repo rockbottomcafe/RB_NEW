@@ -1,9 +1,8 @@
-
 .order-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 10px 5px;
+    padding: 12px 5px;
     border-bottom: 1px solid var(--border-color);
 }
 
@@ -11,62 +10,73 @@
     flex-grow: 1;
 }
 
-.item-details p {
-    margin: 0;
-}
-
 .item-name {
+    margin: 0;
     font-weight: 500;
-    color: var(--text-primary);
 }
 
-.item-price {
-    font-size: 0.9em;
+.item-price,
+.item-price-input {
+    font-size: 13px;
     color: var(--text-secondary);
+    margin: 4px 0 0 0;
 }
 
-.item-quantity {
+.item-price-input {
+    background: none;
+    border: none;
+    border-bottom: 1px dashed var(--text-secondary);
+    width: 60px;
+}
+
+.item-controls {
     display: flex;
     align-items: center;
+    gap: 15px;
 }
 
 .quantity-control {
-    background: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     border: 1px solid var(--border-color);
-    color: var(--text-primary);
-    cursor: pointer;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    font-size: 1.2em;
-    line-height: 1;
-    transition: background-color 0.2s;
+    border-radius: 6px;
+    padding: 4px 8px;
 }
 
-.quantity-control:hover {
-    background-color: var(--hover-color);
-}
-
-.quantity-display {
-    margin: 0 12px;
-    font-weight: 500;
-}
-
-.remove-item {
+.quantity-control button {
     background: none;
     border: none;
-    color: var(--error-color);
+    font-size: 16px;
     cursor: pointer;
-    font-size: 1.4em;
+    color: var(--text-primary);
     padding: 0 5px;
 }
 
-.remove-item:hover {
-    color: #c82333; /* Darker red */
+.quantity-control button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
-.item-missing {
-    font-style: italic;
-    color: var(--text-secondary);
+.item-total {
+    font-weight: 500;
+    min-width: 70px;
+    text-align: right;
+}
+
+.remove-item-btn {
+    background: none;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    color: var(--error-color);
+}
+
+.remove-item-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.order-item.billed {
     opacity: 0.7;
 }

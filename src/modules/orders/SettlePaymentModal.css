@@ -1,0 +1,86 @@
+
+.settle-payment-modal .modal-content {
+    width: 400px;
+}
+
+.settle-payment-modal .order-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+.settle-payment-modal .payment-methods {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 20px;
+}
+
+.settle-payment-modal .method-button {
+    padding: 10px 20px;
+    border: 1px solid #ccc;
+    background-color: #f0f0f0;
+    cursor: pointer;
+    transition: background-color 0.3s, border-color 0.3s;
+}
+
+.settle-payment-modal .method-button.active {
+    background-color: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+.settle-payment-modal .cash-details {
+    margin-top: 15px;
+}
+
+.settle-payment-modal .input-group {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.settle-payment-modal .input-group label {
+    flex: 1;
+}
+
+.settle-payment-modal .input-group input {
+    flex: 2;
+    padding: 8px;
+}
+
+.settle-payment-modal .change-display {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #28a745;
+}
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}

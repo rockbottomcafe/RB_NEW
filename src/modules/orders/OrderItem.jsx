@@ -2,41 +2,51 @@
 import React from 'react';
 import './OrderItem.css';
 
-const OrderItem = ({ item, onUpdateOrder }) => {
+const OrderItem = ({ item, onQuantityChange, onRemoveItem, onPriceChange, isMisc, isBilled }) => {
     const handleIncrease = () => {
-        onUpdateOrder(item.name, item.quantity + 1);
+        onQuantityChange(item.id, item.quantity + 1);
     };
 
     const handleDecrease = () => {
-        if (item.quantity > 0) {
-            onUpdateOrder(item.name, item.quantity - 1);
-        }
+        onQuantityChange(item.id, item.quantity - 1);
     };
 
     const handleRemove = () => {
-        onUpdateOrder(item.name, 0);
+        onRemoveItem(item.id);
     };
 
-    if (item.isMissing) {
-        return (
-            <div className="order-item item-missing">
-                <p>{item.name} (Not on menu)</p>
-            </div>
-        )
-    }
+    const handlePriceChange = (e) => {
+        const newPrice = parseFloat(e.target.value);
+        if (!isNaN(newPrice)) {
+            onPriceChange(item.id, newPrice);
+        }
+    };
 
     return (
-        <div className="order-item">
+        <div className={`order-item ${isBilled ? 'billed' : ''}`}>
             <div className="item-details">
                 <p className="item-name">{item.name}</p>
-                <p className="item-price">₹{item.price.toFixed(2)}</p>
+                {!isMisc && <p className="item-price">@ ₹{item.price.toFixed(2)}</p>}
+                 {isMisc && (
+                    <input
+                        type="number"
+                        className="item-price-input"
+                        value={item.price}
+                        onChange={handlePriceChange}
+                        disabled={isBilled}
+                    />
+                )}
             </div>
-            <div className="item-quantity">
-                <button onClick={handleDecrease} className="quantity-control">-</button>
-                <span className="quantity-display">{item.quantity}</span>
-                <button onClick={handleIncrease} className="quantity-control">+</button>
+
+            <div className="item-controls">
+                <div className="quantity-control">
+                    <button onClick={handleDecrease} disabled={isBilled || item.quantity <= 0}>-</button>
+                    <span>{item.quantity}</span>
+                    <button onClick={handleIncrease} disabled={isBilled}>+</button>
+                </div>
+                <p className="item-total">₹{(item.price * item.quantity).toFixed(2)}</p>
+                <button onClick={handleRemove} className="remove-item-btn" disabled={isBilled}>🗑️</button>
             </div>
-            <button onClick={handleRemove} className="remove-item">🗑️</button>
         </div>
     );
 };

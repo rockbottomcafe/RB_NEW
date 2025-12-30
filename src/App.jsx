@@ -1,6 +1,5 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import ReactDOM from 'react-dom';
 import './App.css';
 import FloorPlan from './modules/floorplan/FloorPlan';
 import Menu from './modules/menu/Menu';
@@ -20,49 +19,15 @@ import Toast from './components/toast/Toast.jsx';
 import Receipt from './modules/orders/Receipt.jsx';
 import receiptCss from './modules/orders/Receipt.css?raw';
 import ConfirmDialog from './components/dialog/ConfirmDialog.jsx';
+import PrintProvider from './components/print/PrintProvider.jsx';
 
 const MISC_ITEM_ID = 9999;
 const MISC_ITEM_NAME = 'MISC';
 
-const PrintPortal = ({ children, onPrinted }) => {
-    const iframeRef = useRef();
-
-    useEffect(() => {
-        const iframe = iframeRef.current;
-        if (iframe && children) {
-            const doc = iframe.contentDocument;
-            doc.open();
-            doc.write('<html><head></head><body></body></html>');
-            doc.close();
-
-            const style = doc.createElement('style');
-            style.textContent = receiptCss;
-            doc.head.appendChild(style);
-
-            const printRoot = doc.body;
-            ReactDOM.render(children, printRoot, () => {
-                const img = printRoot.querySelector('img');
-                const handlePrint = () => {
-                    iframe.contentWindow.focus();
-                    iframe.contentWindow.print();
-                    if (onPrinted) {
-                        onPrinted();
-                    }
-                };
-
-                if (img && !img.complete) {
-                    img.onload = handlePrint;
-                    img.onerror = handlePrint;
-                } else {
-                    handlePrint();
-                }
-            });
-        }
-    }, [children, onPrinted]);
-
-    return children ? <iframe ref={iframeRef} style={{ display: 'none' }} title="Print Portal" /> : null;
+// Centralized function to determine if an order is active. This is the single source of truth.
+const isOrderActive = (order) => {
+  return order && order.status !== 'Completed' && order.status !== 'Billed' && order.status !== 'paid';
 };
-
 
 function App() {
   const [activeTab, setActiveTab] = useState('dine-in');
@@ -72,7 +37,7 @@ function App() {
   const [viewingOrder, setViewingOrder] = useState(null);
   const [toast, setToast] = useState({ show: false, message: '', type: '' });
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, message: '', onConfirm: () => {} });
-  const [orderToPrint, setOrderToPrint] = useState(null);
+  const printProviderRef = useRef();
 
   const showToast = (message, type) => {
     setToast({ show: true, message, type });
@@ -172,14 +137,14 @@ function App() {
   };
 
   const dashboardData = useMemo(() => {
-    const completedOrders = orders.filter(o => o.status === 'Completed' || o.status === 'Billed' || o.status === 'paid');
+    const completedOrders = orders.filter(o => !isOrderActive(o));
     const totalSales = completedOrders.reduce((acc, order) => {
         const orderTotal = order.items.reduce((itemAcc, item) => itemAcc + (item.price * item.quantity), 0);
         return acc + (orderTotal - (order.discount || 0));
     }, 0);
     const totalInvoice = completedOrders.length;
-    const activeTables = tables.filter(t => orders.some(o => o.table === t.number && o.status !== 'Completed' && o.status !== 'Billed' && o.status !== 'paid')).length;
-    const liveOrders = orders.filter(o => o.status !== 'Completed' && o.status !== 'Billed' && o.status !== 'paid').length;
+    const activeTables = tables.filter(t => orders.some(o => o.table === t.number && isOrderActive(o))).length;
+    const liveOrders = orders.filter(isOrderActive).length;
     
     const salesByPaymentMethod = completedOrders.reduce((acc, order) => {
       if (typeof order.paymentMethod === 'object') {
@@ -260,26 +225,26 @@ function App() {
   };
 
   const handleBulkAdd = (newItems) => {
-    setMenuItems(prevItems => {
-      const updatedItems = [...prevItems];
-      let maxId = updatedItems.length > 0 ? Math.max(...updatedItems.map(item => item.id)) : 0;
+    const updatedMenuItems = [...menuItems];
+    let maxId = menuItems.length > 0 ? Math.max(...menuItems.map(item => item.id)) : 0;
 
-      newItems.forEach(newItem => {
-        const existingItemIndex = updatedItems.findIndex(item => item.name.toLowerCase() === newItem.name.toLowerCase());
-        if (existingItemIndex !== -1) {
-          updatedItems[existingItemIndex] = { ...updatedItems[existingItemIndex], ...newItem };
+    newItems.forEach(newItem => {
+        const existingItem = updatedMenuItems.find(item => item.name.toLowerCase() === newItem.name.toLowerCase());
+        if (existingItem) {
+            Object.assign(existingItem, newItem);
         } else {
-          maxId++;
-          updatedItems.push({ ...newItem, id: maxId });
+            maxId++;
+            updatedMenuItems.push({ ...newItem, id: maxId });
         }
-      });
-
-      return updatedItems;
     });
+
+    setMenuItems(updatedMenuItems);
+    localStorage.setItem('menuItems', JSON.stringify(updatedMenuItems));
+    showToast('Menu items imported successfully!', 'success');
   };
 
   const handleTableSelect = (tableNumber) => {
-    const existingOrder = orders.find(o => o.table === tableNumber && o.status !== 'Completed' && o.status !== 'Billed');
+    const existingOrder = orders.find(o => o.table === tableNumber && isOrderActive(o));
     if (!existingOrder) {
       const newOrder = {
         id: orders.length > 0 ? Math.max(...orders.map(o => o.id)) + 1 : 1,
@@ -297,7 +262,12 @@ function App() {
   };
 
   const handleBackToFloorPlan = () => {
-    const currentOrder = orders.find(o => o.table === selectedTable && o.status !== 'Completed' && o.status !== 'Billed');
+    const currentOrder = orders.find(o => o.table === selectedTable && isOrderActive(o));
+    if (!currentOrder) {
+        setSelectedTable(null);
+        setActiveTab('dine-in');
+        return;
+    }
 
     if (currentOrder.status === 'Placed' || currentOrder.status === 'Billed') {
       setSelectedTable(null);
@@ -326,7 +296,7 @@ function App() {
 
     setOrders(currentOrders => {
         return currentOrders.map(order => {
-            if (order.table === selectedTable && order.status !== 'Completed' && order.status !== 'Billed') {
+            if (order.table === selectedTable && isOrderActive(order)) {
                 const itemIndex = order.items.findIndex(i => i.id === menuItem.id);
                 let newItems;
                 if (itemIndex > -1) {
@@ -346,7 +316,7 @@ function App() {
   const handleRemoveOrderItem = (itemId) => {
       if (!selectedTable) return;
       setOrders(orders.map(order => {
-          if (order.table === selectedTable && order.status !== 'Completed' && order.status !== 'Billed') {
+          if (order.table === selectedTable && isOrderActive(order)) {
               const updatedItems = order.items.filter(item => item.id !== itemId);
               const newStatus = order.status === 'Placed' ? 'Placed' : 'Pending';
               return { ...order, items: updatedItems, status: newStatus };
@@ -359,7 +329,7 @@ function App() {
   const handleUpdateOrderItem = (itemId, newQuantity, newPrice) => {
       if (!selectedTable) return;
       setOrders(orders.map(order => {
-          if (order.table === selectedTable && order.status !== 'Completed' && order.status !== 'Billed') {
+          if (order.table === selectedTable && isOrderActive(order)) {
               const updatedItems = order.items.map(item => {
                   if (item.id === itemId) {
                       const updatedItem = { ...item };
@@ -384,7 +354,7 @@ function App() {
   const handleUpdateOrderDiscount = (newDiscount) => {
       if (!selectedTable) return;
       setOrders(orders.map(order => {
-          if (order.table === selectedTable && order.status !== 'Completed' && order.status !== 'Billed') {
+          if (order.table === selectedTable && isOrderActive(order)) {
               const newStatus = order.status === 'Placed' ? 'Placed' : 'Pending';
               return { ...order, discount: Math.max(0, newDiscount), status: newStatus };
           }
@@ -393,11 +363,9 @@ function App() {
       showToast('Discount updated', 'success');
   };
 
-  const handleAddMiscCharge = (duration) => {
+  const handleAddMiscCharge = (miscCharge) => {
       if (!selectedTable) return;
-      const durationInMinutes = Math.floor(duration / 60);
-      const miscCharge = durationInMinutes * 2.5;
-
+      
       setOrders(currentOrders => {
           return currentOrders.map(order => {
               if (order.table === selectedTable && (order.status === 'Placed' || order.status === 'Billed')) {
@@ -432,9 +400,12 @@ function App() {
     if (!selectedTable) return;
 
     const clear = () => {
-        setOrders(currentOrders => 
-            currentOrders.filter(o => o.table !== selectedTable)
-        );
+        const orderToClear = orders.find(o => o.table === selectedTable && isOrderActive(o));
+        if (orderToClear && orderToClear.items.length === 0) {
+            setOrders(currentOrders => 
+                currentOrders.filter(o => o.id !== orderToClear.id)
+            );
+        }
         showToast('Order has been cleared.', 'success');
         setSelectedTable(null);
         setActiveTab('dine-in');
@@ -458,13 +429,14 @@ function App() {
     if (!order) return;
     const updatedOrders = orders.map(o => {
       if (o.id === order.id) {
-        return { ...o, status: 'Paid', paymentMethod: paymentInfo };
+        return { ...o, status: 'paid', paymentMethod: paymentInfo };
       }
       return o;
     });
     setOrders(updatedOrders);
     showToast(`Order for table ${order.table} has been paid.`, 'success');
     setSelectedTable(null);
+    setActiveTab('dine-in');
   };
 
   const handlePrintBill = (order) => {
@@ -472,20 +444,23 @@ function App() {
         showToast('No order to print.', 'error');
         return;
     }
-    setOrderToPrint(order);
-    showToast('Generating bill...', 'success');
-  };
 
-  const onBillPrinted = () => {
-    const originalOrder = orderToPrint;
-    setOrderToPrint(null);
-    if (originalOrder && originalOrder.status !== 'Billed') {
-        setOrders(currentOrders =>
-            currentOrders.map(o =>
-                o.id === originalOrder.id ? { ...o, status: 'Billed' } : o
-            )
-        );
-    }
+    const onAfterPrint = () => {
+        if (order.status !== 'Billed') {
+            setOrders(currentOrders =>
+                currentOrders.map(o =>
+                    o.id === order.id ? { ...o, status: 'Billed' } : o
+                )
+            );
+        }
+        showToast('Bill has been printed.', 'success');
+    };
+
+    printProviderRef.current.print(
+        <Receipt order={order} menuItems={menuItems} appSettings={appSettings} />,
+        onAfterPrint,
+        [receiptCss]
+    );
   };
 
   const handleNavigation = (tab) => {
@@ -496,7 +471,7 @@ function App() {
   };
 
   const renderContent = () => {
-    const currentOrder = orders.find(o => o.table === selectedTable && o.status !== 'Completed');
+    const currentOrder = orders.find(o => o.table === selectedTable && isOrderActive(o));
     
     switch (activeTab) {
       case 'dashboard':
@@ -524,6 +499,7 @@ function App() {
               orders={orders} 
               onTableSelect={handleTableSelect} 
               appSettings={appSettings}
+              isOrderActive={isOrderActive}
           />;
       case 'menu-items':
         return <Menu menuItems={menuItems} onOpenAddItemModal={handleOpenAddItemModal} onDeleteItem={handleDeleteMenuItem} onBulkAdd={handleBulkAdd} />;
@@ -543,51 +519,48 @@ function App() {
   };
 
   return (
-    <div className="app" data-theme={appSettings.theme}>
-      {orderToPrint && (
-          <PrintPortal onPrinted={onBillPrinted}>
-              <Receipt order={orderToPrint} menuItems={menuItems} appSettings={appSettings} />
-          </PrintPortal>
-      )}
-      {toast.show && <Toast message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />}
-      <ConfirmDialog 
-        isOpen={confirmDialog.isOpen} 
-        message={confirmDialog.message} 
-        onConfirm={confirmDialog.onConfirm} 
-        onCancel={() => setConfirmDialog({ isOpen: false, message: '', onConfirm: () => {} })} 
-      />
-      <Sidebar activeTab={activeTab} onNavigate={handleNavigation} appSettings={appSettings} />
-      <div className="app-content">
-        <header className="app-header">
-          <div className="header-left">
-            <span className="header-title">POS System</span>
-          </div>
-          <div className="time-display">{new Date().toLocaleTimeString()}</div>
-        </header>
-        <main className="app-main">
-          {renderContent()}
-        </main>
-      </div>
-      <AddItemModal 
-        isOpen={isAddItemModalOpen}
-        onClose={handleCloseAddItemModal}
-        onAddItem={handleAddItem}
-      />
-      <AddEditTableModal
-        isOpen={isAddEditTableModalOpen}
-        onClose={handleCloseAddEditTableModal}
-        onSave={handleSaveTable}
-        table={editingTable}
-      />
-       {viewingOrder && 
-        <OrderDetailModal 
-          order={viewingOrder} 
-          menuItems={menuItems}
-          onClose={() => setViewingOrder(null)} 
-          appSettings={appSettings}
+    <PrintProvider ref={printProviderRef}>
+      <div className="app" data-theme={appSettings.theme}>
+        {toast.show && <Toast message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />}
+        <ConfirmDialog 
+          isOpen={confirmDialog.isOpen} 
+          message={confirmDialog.message} 
+          onConfirm={confirmDialog.onConfirm} 
+          onCancel={() => setConfirmDialog({ isOpen: false, message: '', onConfirm: () => {} })} 
         />
-      }
-    </div>
+        <Sidebar activeTab={activeTab} onNavigate={handleNavigation} appSettings={appSettings} />
+        <div className="app-content">
+          <header className="app-header">
+            <div className="header-left">
+              <span className="header-title">POS System</span>
+            </div>
+            <div className="time-display">{new Date().toLocaleTimeString()}</div>
+          </header>
+          <main className="app-main">
+            {renderContent()}
+          </main>
+        </div>
+        <AddItemModal 
+          isOpen={isAddItemModalOpen}
+          onClose={handleCloseAddItemModal}
+          onAddItem={handleAddItem}
+        />
+        <AddEditTableModal
+          isOpen={isAddEditTableModalOpen}
+          onClose={handleCloseAddEditTableModal}
+          onSave={handleSaveTable}
+          table={editingTable}
+        />
+         {viewingOrder && 
+          <OrderDetailModal 
+            order={viewingOrder} 
+            menuItems={menuItems}
+            onClose={() => setViewingOrder(null)} 
+            appSettings={appSettings}
+          />
+        }
+      </div>
+    </PrintProvider>
   );
 }
 

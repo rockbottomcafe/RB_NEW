@@ -1,0 +1,17 @@
+.order-timer {
+    font-size: 1.1rem;
+    font-weight: bold;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background-color: #f0f0f0;
+    min-width: 150px;
+    text-align: center;
+}
+
+.timer-active {
+    color: #28a745;
+}
+
+.timer-inactive {
+    color: #6c757d;
+}

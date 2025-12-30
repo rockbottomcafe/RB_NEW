@@ -1,0 +1,29 @@
+{
+  "tables": [
+    { "id": 1, "number": 1, "floor": 1, "x": 20, "y": 20 },
+    { "id": 2, "number": 2, "floor": 1, "x": 120, "y": 20 },
+    { "id": 3, "number": 3, "floor": 1, "x": 220, "y": 20 },
+    { "id": 4, "number": 4, "floor": 1, "x": 320, "y": 20 },
+    { "id": 5, "number": 5, "floor": 1, "x": 20, "y": 120 },
+    { "id": 6, "number": 6, "floor": 1, "x": 120, "y": 120 },
+    { "id": 7, "number": 7, "floor": 1, "x": 220, "y": 120 },
+    { "id": 8, "number": 8, "floor": 1, "x": 320, "y": 120 },
+    { "id": 9, "number": "C1", "floor": 1, "x": 520, "y": 20 },
+    { "id": 10, "number": "C2", "floor": 1, "x": 520, "y": 120 }
+  ],
+  "menuItems": [
+    { "id": 1, "name": "One Pan Garlic mushroom", "price": 199.00, "category": "Main Course", "foodType": "Veg" },
+    { "id": 2, "name": "One Pan Garlic chicken", "price": 299.00, "category": "Main Course", "foodType": "Non-Veg" },
+    { "id": 3, "name": "Coke", "price": 2.99, "category": "Beverage", "foodType": "Veg" }
+  ],
+  "orders": [],
+  "appSettings": {
+    "theme": "light",
+    "logo": null,
+    "invoiceHeader": "Cafe Rock Bottom",
+    "invoiceFooter": "Thank you for your visit!",
+    "currencySymbol": "₹",
+    "taxRate": "5",
+    "notificationEmail": "admin@caferockbottom.com"
+  }
+}

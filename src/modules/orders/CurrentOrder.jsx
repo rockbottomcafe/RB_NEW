@@ -1,243 +1,198 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import './CurrentOrder.css';
-import { Search, X } from 'lucide-react';
-import PaymentModal from './PaymentModal';
 
-const CurrentOrder = ({ order, menuItems, onAddItemToOrder, onBackToFloorPlan, onUpdateOrderItem, onUpdateOrderDiscount, onClearOrder, onSettlePayment, onPlaceOrder, onPrintBill, onAddMiscCharge, onRemoveOrderItem, appSettings }) => {
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import './CurrentOrder.css';
+import OrderItem from './OrderItem';
+import SettlePaymentModal from './SettlePaymentModal';
+import SearchableMenu from '../menu/SearchableMenu';
+import OrderTimer from './OrderTimer';
+
+const MISC_ITEM_ID = 9999;
+
+const CurrentOrder = ({ 
+    order, 
+    menuItems, 
+    onAddItemToOrder, 
+    onBackToFloorPlan, 
+    onUpdateOrderItem,
+    onUpdateOrderDiscount,
+    onClearOrder, 
+    onSettlePayment, 
+    onPlaceOrder,
+    onPrintBill,
+    onAddMiscCharge,
+    onRemoveOrderItem,
+    appSettings
+}) => {
     const [localOrder, setLocalOrder] = useState(order);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('All');
-    const [duration, setDuration] = useState(0);
-    const [isPaymentModalOpen, setPaymentModalOpen] = useState(false);
+    const [isSettleModalOpen, setSettleModalOpen] = useState(false);
+    const [activeTab, setActiveTab] = useState('all');
 
     useEffect(() => {
         setLocalOrder(order);
     }, [order]);
 
-    const isBilled = localOrder?.status === 'Billed';
-    const isPlaced = localOrder?.status === 'Placed';
+    const orderTotal = useMemo(() => 
+        localOrder.items.reduce((acc, item) => acc + item.price * item.quantity, 0), 
+    [localOrder.items]);
 
-    useEffect(() => {
-        let interval = null;
-        if (localOrder?.date && (isPlaced || isBilled)) {
-            interval = setInterval(() => {
-                const now = new Date();
-                const orderDate = new Date(localOrder.date);
-                const diff = Math.floor((now - orderDate) / 1000); // in seconds
-                setDuration(diff);
-            }, 1000);
-        } else {
-            setDuration(0);
-        }
-        return () => {
-            if(interval) clearInterval(interval);
-        };
-    }, [localOrder?.date, isPlaced, isBilled]);
+    const finalTotal = orderTotal - (localOrder.discount || 0);
 
-    const formatDuration = (seconds) => {
-        const m = Math.floor(seconds / 60);
-        return `${m} min`;
-    };
-
-    const subtotal = useMemo(() => {
-        if (!localOrder) return 0;
-        return localOrder.items.reduce((total, item) => total + (item.price * item.quantity), 0);
-    }, [localOrder]);
-
-    const total = useMemo(() => {
-        return subtotal - (localOrder?.discount || 0);
-    }, [subtotal, localOrder]);
-
-    const filteredMenuItems = useMemo(() => {
-        return menuItems.filter(item =>
-            (item.name.toLowerCase().includes(searchTerm.toLowerCase())) &&
-            (selectedCategory === 'All' || item.category === selectedCategory)
-        );
-    }, [menuItems, searchTerm, selectedCategory]);
-
-    const categories = useMemo(() => ['All', ...new Set(menuItems.map(item => item.category))], [menuItems]);
-
-    const handleSettle = () => {
-        if (isBilled) {
-            setPaymentModalOpen(true);
+    const handleItemQuantityChange = (itemId, newQuantity) => {
+        if (newQuantity >= 0) {
+            onUpdateOrderItem(itemId, newQuantity);
         }
     };
 
-    const handlePaymentSuccess = (paymentMethod) => {
-        onSettlePayment(paymentMethod, localOrder);
-        setPaymentModalOpen(false);
+    const handleRemoveItem = (itemId) => {
+        onRemoveOrderItem(itemId);
+    };
+
+    const handleItemPriceChange = (itemId, newPrice) => {
+        onUpdateOrderItem(itemId, undefined, newPrice);
+    };
+
+    const handleDiscountChange = (e) => {
+        onUpdateOrderDiscount(parseFloat(e.target.value) || 0);
     };
 
     const handleUpdateOrder = () => {
         onPlaceOrder(localOrder);
     };
 
-    const handleUpdateItem = (itemId, quantity) => {
-        const updatedItems = localOrder.items.map(item => 
-            item.id === itemId ? { ...item, quantity: Math.max(0, quantity) } : item
-        ).filter(item => item.quantity > 0);
-        setLocalOrder({ ...localOrder, items: updatedItems });
+    const handleSettle = () => {
+        setSettleModalOpen(true);
     };
 
-    const handleRemoveItem = (itemId) => {
-        const updatedItems = localOrder.items.filter(item => item.id !== itemId);
-        setLocalOrder({ ...localOrder, items: updatedItems });
-    };
-
-    const handleDiscountChange = (discount) => {
-        setLocalOrder({ ...localOrder, discount: discount });
+    const handleConfirmSettle = (paymentInfo) => {
+        onSettlePayment(paymentInfo, localOrder);
+        setSettleModalOpen(false);
     };
 
     const handleAddMiscCharge = () => {
-        const durationInMinutes = Math.floor(duration / 60);
-        const miscChargePrice = durationInMinutes * 2.5;
-        const miscItem = localOrder.items.find(item => item.name === 'MISC');
-
-        if (miscItem) {
-            const updatedItems = localOrder.items.map(item =>
-                item.name === 'MISC' ? { ...item, price: miscChargePrice } : item
-            );
-            setLocalOrder({ ...localOrder, items: updatedItems });
-        } else {
-            const miscCharge = {
-                id: `misc-${Date.now()}`,
-                name: 'MISC',
-                price: miscChargePrice,
-                quantity: 1
-            };
-            const updatedItems = [...localOrder.items, miscCharge];
-            setLocalOrder({ ...localOrder, items: updatedItems });
+        if (localOrder.date) {
+            const startTime = new Date(localOrder.date).getTime();
+            const now = new Date().getTime();
+            const durationInMinutes = Math.floor((now - startTime) / (1000 * 60));
+            const miscCharge = durationInMinutes * 2.5;
+            onAddMiscCharge(miscCharge);
         }
     };
 
-    const renderOrderSummary = () => (
-        <div className="order-summary-section">
-            <div className="summary-header">
-                <h3>{isBilled ? `Billed Order` : 'Current Order'} (Table {localOrder?.table})</h3>
+    const isPlaced = localOrder && localOrder.status === 'Placed';
+    const isBilled = localOrder && localOrder.status === 'Billed';
+
+    const filteredMenuItems = useMemo(() => {
+        if (activeTab === 'all') {
+            return menuItems;
+        }
+        return menuItems.filter(item => item.category === activeTab);
+    }, [menuItems, activeTab]);
+
+    const categories = useMemo(() => ['all', ...new Set(menuItems.map(item => item.category))], [menuItems]);
+
+    if (!localOrder) {
+        return (
+            <div className="current-order-container empty">
+                <h2>Something went wrong.</h2>
+                <button onClick={onBackToFloorPlan}>Go Back</button>
             </div>
-            <div className="order-items-list">
-                {!localOrder || localOrder.items.length === 0 ? (
-                    <p className="empty-order-message">No items in this order yet.</p>
-                ) : (
-                    localOrder.items.map((item) => (
-                        <div key={item.id} className="order-item">
-                            <div className="item-info">
-                                <span className="item-name">{item.name}</span>
-                                <span className="item-price">{appSettings.currencySymbol}{item.price.toFixed(2)}</span>
-                            </div>
-                            <div className="item-controls">
-                                <button onClick={() => handleUpdateItem(item.id, item.quantity - 1)} disabled={isBilled}>-</button>
-                                <span>{item.quantity}</span>
-                                <button onClick={() => handleUpdateItem(item.id, item.quantity + 1)} disabled={isBilled}>+</button>
-                                <button className="remove-item" onClick={() => handleRemoveItem(item.id)} disabled={isBilled}><X size={14} /></button>
-                            </div>
-                        </div>
-                    ))
-                )}
-            </div>
-            <div className="order-total-section">
-                <div className="total-row">
-                    <span>Subtotal</span>
-                    <span>{appSettings.currencySymbol}{subtotal.toFixed(2)}</span>
-                </div>
-                <div className="total-row">
-                    <span>Discount</span>
-                    <input
-                        type="number"
-                        className="discount-input"
-                        value={localOrder?.discount || 0}
-                        onChange={(e) => handleDiscountChange(parseFloat(e.target.value))}
-                        disabled={isBilled}
-                    />
-                </div>
-                <div className="total-row final-total">
-                    <span>Total</span>
-                    <span>{appSettings.currencySymbol}{total.toFixed(2)}</span>
-                </div>
-                {(isPlaced || isBilled) && (
-                    <div className="total-row duration-row">
-                        <span>Duration</span>
-                        <span>{formatDuration(duration)}</span>
-                    </div>
-                )}
-            </div>
-            <div className="order-actions">
-                <button
-                    className="action-button misc-charge-button"
-                    onClick={handleAddMiscCharge}
-                    disabled={!(isPlaced || isBilled)}
-                >
-                    Add MISC Charges
-                </button>
-                <button className="action-button primary" onClick={handleUpdateOrder} disabled={!localOrder || localOrder.items.length === 0 || isBilled}>
-                    {isPlaced ? 'Update Order' : 'Place Order'}
-                </button>
-                <div className="secondary-actions">
-                    <button className="action-button" onClick={() => onPrintBill(localOrder)} disabled={!(isPlaced || isBilled)}>
-                        Print Bill
-                    </button>
-                    <button className="action-button" onClick={handleSettle} disabled={!isBilled}>
-                        Settle Payment
-                    </button>
-                </div>
-                <button className="action-button danger" onClick={() => onClearOrder(true)} disabled={!localOrder || isBilled}>
-                    Clear Order
-                </button>
-            </div>
-        </div>
-    );
+        );
+    }
 
     return (
-        <div className="current-order-page">
-            <div className={`menu-section`}>
-                <div className="page-header">
-                    <h2>Menu</h2>
-                    <button onClick={onBackToFloorPlan} className="back-button">Back to Floor Plan</button>
-                </div>
-                <div className="menu-controls">
-                    <div className="search-bar">
-                        <Search size={18} />
-                        <input
-                            type="text"
-                            placeholder="Search menu items..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                        />
-                    </div>
-                    <div className="category-filters">
-                        {categories.map(category => (
-                            <button
-                                key={category}
-                                className={`category-button ${selectedCategory === category ? 'active' : ''}`}
-                                onClick={() => setSelectedCategory(category)}
-                            >
-                                {category}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-                <div className="menu-items-grid">
-                    {filteredMenuItems.map(item => (
-                        <div
-                            key={item.id}
-                            className={`menu-item-card`}
-                            onClick={() => onAddItemToOrder(item.name)}
-                        >
-                            <span className="item-food-type">{item.foodType === 'Veg' ? '●' : '■'}</span>
-                            <span className="item-name">{item.name}</span>
-                            <span className="item-price">{appSettings.currencySymbol}{item.price.toFixed(2)}</span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-            {renderOrderSummary()}
-            {isPaymentModalOpen && (
-                <PaymentModal
-                    totalAmount={total}
-                    onClose={() => setPaymentModalOpen(false)}
-                    onPaymentSuccess={handlePaymentSuccess}
+        <div className="current-order-layout">
+            {isSettleModalOpen && (
+                <SettlePaymentModal
+                    orderTotal={finalTotal}
+                    onClose={() => setSettleModalOpen(false)}
+                    onConfirmSettle={handleConfirmSettle}
                 />
             )}
+            <div className="menu-section">
+                <SearchableMenu 
+                    menuItems={filteredMenuItems} 
+                    onAddItemToOrder={onAddItemToOrder} 
+                    categories={categories}
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                />
+            </div>
+            <div className="order-details-section">
+                <header className="order-header">
+                    <button onClick={onBackToFloorPlan} className="back-button">←</button>
+                    <div className="order-info">
+                        <h1>Table {localOrder.table}</h1>
+                        <span className="order-id">Order ID: {localOrder.id}</span>
+                    </div>
+                    <OrderTimer 
+                        orderDate={localOrder.date}
+                        orderStatus={localOrder.status}
+                    />
+                </header>
+                <div className="order-items-container">
+                    {localOrder.items.length === 0 ? (
+                        <p className="empty-order-message">This order is empty. Add items from the menu.</p>
+                    ) : (
+                        localOrder.items.map(item => (
+                            <OrderItem 
+                                key={item.id}
+                                item={item}
+                                onQuantityChange={handleItemQuantityChange}
+                                onRemoveItem={handleRemoveItem}
+                                onPriceChange={handleItemPriceChange}
+                                isMisc={item.id === MISC_ITEM_ID}
+                                isBilled={isBilled}
+                            />
+                        ))
+                    )}
+                </div>
+                <footer className="order-summary">
+                    <div className="summary-row">
+                        <span className="summary-label">Subtotal</span>
+                        <span className="summary-value">{appSettings.currencySymbol}{orderTotal.toFixed(2)}</span>
+                    </div>
+                    <div className="summary-row discount-row">
+                        <span className="summary-label">Discount</span>
+                        <div className="discount-input">
+                            <span>{appSettings.currencySymbol}</span>
+                            <input 
+                                type="number" 
+                                value={localOrder.discount || ''}
+                                onChange={handleDiscountChange}
+                                placeholder="0.00"
+                                disabled={isBilled}
+                            />
+                        </div>
+                    </div>
+                    <div className="summary-row total-row">
+                        <span className="summary-label">Total</span>
+                        <span className="summary-value">{appSettings.currencySymbol}{finalTotal.toFixed(2)}</span>
+                    </div>
+                </footer>
+                 <div className="order-actions">
+                    <button 
+                        className="action-button timer-button" 
+                        onClick={handleAddMiscCharge}
+                        disabled={!(isPlaced || isBilled)}
+                    >
+                        Add MISC Charges
+                    </button>
+                    <button className="action-button primary" onClick={handleUpdateOrder} disabled={!localOrder || localOrder.items.length === 0 || isBilled}>
+                        {isPlaced ? 'Update Order' : 'Place Order'}
+                    </button>
+                    <div className="secondary-actions">
+                        <button className="action-button" onClick={() => onPrintBill(localOrder)} disabled={!(isPlaced || isBilled)}>
+                            Print Bill
+                        </button>
+                        <button className="action-button" onClick={handleSettle} disabled={!(isPlaced || isBilled)}>
+                            Settle Payment
+                        </button>
+                    </div>
+                    <button className="action-button danger" onClick={() => onClearOrder(true)} disabled={!localOrder || isBilled}>
+                        Clear Order
+                    </button>
+                </div>
+            </div>
         </div>
     );
 };
