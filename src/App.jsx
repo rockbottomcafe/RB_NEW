@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
-import { db } from './firebase'; // assuming you have firebase configured in this file
+import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { db } from './firebase';
 import Sidebar from './modules/sidebar/Sidebar';
 import Dashboard from './modules/dashboard/Dashboard';
 import FloorPlan from './modules/floorplan/FloorPlan';
@@ -92,7 +92,6 @@ function App() {
         await updateDoc(tableRef, { x: position.x, y: position.y });
     };
     
-    // Menu Item Management
     const handleAddMenuItem = async (item) => {
         await addDoc(collection(db, "menuItems"), item);
         setAddItemModalOpen(false);
@@ -110,62 +109,14 @@ function App() {
     };
 
     const handleBulkAdd = async (items) => {
-        if (!Array.isArray(items)) {
-            toast.error("Invalid file format. Please upload a valid Excel file.");
-            return;
-        }
-    
-        const validItems = [];
-        const invalidItemsInfo = [];
-    
-        items.forEach((item, index) => {
-            const price = parseFloat(item.price);
-            if (item.name && item.category && !isNaN(price) && item.foodType) {
-                validItems.push({
-                    name: String(item.name),
-                    category: String(item.category),
-                    price: price,
-                    foodType: String(item.foodType),
-                });
-            } else {
-                invalidItemsInfo.push(`Row ${index + 2}: Missing or invalid data.`);
-            }
-        });
-    
-        if (invalidItemsInfo.length > 0) {
-            const errorDetails = invalidItemsInfo.slice(0, 3).join('\n'); // Show first 3 errors
-            const fullMessage = `Could not import ${invalidItemsInfo.length} items due to errors. Please check your file.\n${errorDetails}`;
-            toast.error(fullMessage, { autoClose: 10000 });
-            console.error("Invalid items on bulk upload:", invalidItemsInfo);
-        }
-    
-        if (validItems.length === 0) {
-            if (invalidItemsInfo.length === 0) {
-                toast.info("No items found in the file to import.");
-            }
-            setBulkAddModalOpen(false); // Close modal if only invalid items or no items
-            return;
-        }
-    
-        try {
-            const promises = validItems.map(item => addDoc(collection(db, "menuItems"), item));
-            await Promise.all(promises);
-            
-            if (validItems.length > 0) {
-                toast.success(`${validItems.length} items added successfully!`);
-            }
-    
-        } catch (error) {
-            console.error("Error during bulk add:", error);
-            toast.error("An error occurred while saving items to the database.");
-        } finally {
-            setBulkAddModalOpen(false);
-        }
+        const promises = items.map(item => addDoc(collection(db, "menuItems"), item));
+        await Promise.all(promises);
+        setBulkAddModalOpen(false);
+        toast.success(`${items.length} items added successfully!`)
     };
 
     const handleOpenAddItemModal = () => setAddItemModalOpen(true);
 
-    // Table Management
     const handleAddTable = async (table) => {
         await addDoc(collection(db, "tables"), table);
         setAddEditTableModalOpen(false);
@@ -200,7 +151,6 @@ function App() {
         setAddEditTableModalOpen(true);
     };
 
-    // Order Management
     const handleTableSelect = async (tableNumber) => {
         const existingOrder = getActiveOrderForTable(tableNumber);
         if (!existingOrder) {
@@ -208,10 +158,8 @@ function App() {
                 table: tableNumber,
                 items: [],
                 status: 'Pending',
-                date: null, // Date is set when order is placed
+                date: null, 
                 discount: 0,
-                miscCharges: 0,
-                miscChargeNotes: ""
             };
             await addDoc(collection(db, "orders"), newOrder);
         }
@@ -243,6 +191,8 @@ function App() {
     };
 
     const handleUpdateOrderItem = async (orderId, itemId, quantity) => {
+        if (quantity < 0) return;
+    
         const orderRef = doc(db, "orders", orderId);
         const order = orders.find(o => o.id === orderId);
         const newItems = order.items.map(i => i.id === itemId ? { ...i, quantity } : i);
@@ -264,10 +214,18 @@ function App() {
     const handleClearOrder = (order) => {
         setConfirmDialogProps({
             message: 'Are you sure you want to clear the entire order for this table?',
-            onConfirm: async () => {
-                await deleteDoc(doc(db, "orders", order.id));
+            onConfirm: () => {
+                // Optimistic UI update: Immediately navigate back to the floor plan.
+                setSelectedTable(null);
                 toast.success(`Order for Table ${order.table} has been cleared.`);
-                setSelectedTable(null); // Go back to floor plan
+
+                // Background database update.
+                const orderRef = doc(db, "orders", order.id);
+                updateDoc(orderRef, { status: 'Cancelled', items: [] }).catch(error => {
+                    console.error("Error clearing order in background: ", error);
+                    // Optionally, inform the user that the background sync failed.
+                    toast.error(`Failed to sync cleared order for Table ${order.table}.`);
+                });
             }
         });
         setConfirmDialogOpen(true);
@@ -277,10 +235,15 @@ function App() {
         setConfirmDialogProps({
             message: 'Confirm that the payment has been settled.',
             onConfirm: async () => {
-                const orderRef = doc(db, "orders", order.id);
-                await updateDoc(orderRef, { status: 'Settled' });
-                toast.success(`Table ${order.table} has been settled.`);
-                setSelectedTable(null); // Go back to floor plan
+                try {
+                    const orderRef = doc(db, "orders", order.id);
+                    await updateDoc(orderRef, { status: 'Settled' });
+                    toast.success(`Table ${order.table} has been settled.`);
+                    setSelectedTable(null);
+                } catch (error) {
+                    console.error("Error settling payment: ", error);
+                    toast.error("Failed to settle payment. Please try again.");
+                }
             }
         });
         setConfirmDialogOpen(true);
@@ -298,9 +261,47 @@ function App() {
         toast.info('Bill has been printed.');
     };
 
-    const handleAddMiscCharge = async (orderId, amount, notes) => {
+    const handleAddOrUpdateMiscCharge = async (order) => {
+        if (!order || !order.date) {
+            toast.error("Cannot add MISC charge to an unplaced order.");
+            return;
+        }
+    
+        const durationInMinutes = Math.floor((new Date() - new Date(order.date)) / 60000);
+        const miscPrice = durationInMinutes * 2.5;
+    
+        const orderRef = doc(db, "orders", order.id);
+        const miscItemIndex = order.items.findIndex(item => item.id === 'misc-charge');
+    
+        let newItems = [...order.items];
+    
+        if (miscItemIndex > -1) {
+            newItems[miscItemIndex] = { ...newItems[miscItemIndex], price: miscPrice, quantity: 1 };
+            toast.info("MISC charge updated.");
+        } else {
+            const miscItem = {
+                id: 'misc-charge',
+                name: 'MISC',
+                price: miscPrice,
+                quantity: 1,
+                category: 'Misc',
+                foodType: 'veg',
+            };
+            newItems.push(miscItem);
+            toast.success("MISC charge added.");
+        }
+    
+        await updateDoc(orderRef, { items: newItems });
+    };
+
+    const handleUpdateOrderItemPrice = async (orderId, itemId, newPrice) => {
         const orderRef = doc(db, "orders", orderId);
-        await updateDoc(orderRef, { miscCharges: amount, miscChargeNotes: notes });
+        const order = orders.find(o => o.id === orderId);
+        const newItems = order.items.map(item => 
+            item.id === itemId ? { ...item, price: parseFloat(newPrice) || 0 } : item
+        );
+        await updateDoc(orderRef, { items: newItems });
+        toast.info("Item price updated.");
     };
     
     const handleDeleteOrder = (orderId) => {
@@ -314,10 +315,9 @@ function App() {
         setConfirmDialogOpen(true);
     };
 
-    // Dashboard Data
     const dashboardData = useMemo(() => {
         const settledOrders = orders.filter(o => o.status === 'Settled');
-        const totalSales = settledOrders.reduce((acc, o) => acc + o.items.reduce((sum, i) => sum + i.price * i.quantity, 0) - (o.discount || 0) + (o.miscCharges || 0), 0);
+        const totalSales = settledOrders.reduce((acc, o) => acc + o.items.reduce((sum, i) => sum + i.price * i.quantity, 0) - (o.discount || 0), 0);
         const totalDiscount = settledOrders.reduce((acc, o) => acc + (o.discount || 0), 0);
         const liveOrders = orders.filter(isOrderActive);
 
@@ -335,7 +335,7 @@ function App() {
         return {
             totalSales: totalSales || 0,
             totalInvoice: orders.length || 0,
-            dineInSales: totalSales || 0, // Assuming all sales are dine-in
+            dineInSales: totalSales || 0, 
             upiSales: 0,
             cashSales: 0,
             cardSales: 0,
@@ -366,8 +366,9 @@ function App() {
                 onSettlePayment={handleSettlePayment}
                 onPlaceOrder={handlePlaceOrder}
                 onPrintBill={handlePrintBill}
-                onAddMiscCharge={(order) => { /* Implement */ }}
+                onAddOrUpdateMiscCharge={handleAddOrUpdateMiscCharge}
                 onRemoveOrderItem={handleRemoveOrderItem}
+                onUpdateOrderItemPrice={handleUpdateOrderItemPrice}
                 appSettings={appSettings}
               /> : 
               <FloorPlan
